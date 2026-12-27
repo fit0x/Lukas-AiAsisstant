@@ -44,7 +44,7 @@ The project is large and was not audited line by line. The list above covers wha
 | 7. Encrypted secrets | Done (Windows) | Keys move on the next start; tested on a copy with the real Credential Manager. `lukas` package secrets were already encrypted |
 | 8. Linux | Not started | No Linux machine here to test on |
 | 9. Android | Partial | Pairing, voice, notifications, both screen views, buildable source (`phone/build.py`); no task screen or per-permission controls |
-| 10. Vision and automation | Partial | Named controls, highlighting, click/type/scroll with checks; multiple monitors not tested |
-| 11. 24/7 running | Partial | Crash restart, rotating logs, routines; no separate background service, start-on-login off, no long stability test |
+| 10. Vision and automation | Partial | Named controls, highlighting, click/type/scroll with checks. Reading and clicking handle several screens and scaling (code checked, not tried on two screens); chess, keep-going and screen sharing look at the main screen only |
+| 11. 24/7 running | Partial | Crash restart, rotating logs, routines, start-on-login button. Window-only run of 10 min (hidden, 199 state changes): 0 errors, memory 98 to 109 MB, still creeping about 0.3 MB a minute. No long run with voice; no background service |
 
 Installer: `Install Lukas.cmd` (only its check mode has been run; not tried on a clean PC).
