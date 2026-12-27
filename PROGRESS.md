@@ -38,8 +38,8 @@ The project is large and was not audited line by line. The list above covers wha
 | 1. Fully offline voice | Partial | Tested with generated speech, outside connections blocked: 3 of 3 questions heard and answered, first sound about 16 s after speaking. Not tried with a real microphone. English voices only. Talk only: qwen3.5:2b opened apps unprompted when given tools. No offline wake-word test |
 | 2. Local Only / Hybrid / Cloud modes | Partial | Local Only and normal (cloud) done, with button, voice tool and badge; no Hybrid mode. Guard covers Lukas's own process, not other programs |
 | 3. Autonomous agent with a task screen | Partial | Tasks show a written plan and live steps, with pause, resume and stop (buttons and voice), tested with a stand-in model. The plan has not been seen from the real model |
-| 4. Emotional intelligence | Not started | Personality only; no tone or sentiment analysis |
-| 5. Discord | Not started | Needs your bot token and your existing bot's code |
+| 4. Emotional intelligence | Partial | Opt-in "adapt to my mood" instruction to the online model, which hears the voice. No local tone analysis; not judged in a real conversation |
+| 5. Discord | Not started | Needs your bot token (typed into the app, not into chat) and your existing bot's code |
 | 6. Complete GUI redesign | Partial | Sphere, theme, folding side panels, floating mode done. No separate pages for devices, MCP, skills or privacy |
 | 7. Encrypted secrets | Done (Windows) | Keys move on the next start; tested on a copy with the real Credential Manager. `lukas` package secrets were already encrypted |
 | 8. Linux | Not started | No Linux machine here to test on |

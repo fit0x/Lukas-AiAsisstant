@@ -1462,6 +1462,9 @@ class JarvisLive:
         if mem_str:
             parts.append(mem_str)
         parts.append(sys_prompt)
+        from actions.mood_mode import guide as mood_guide
+        if mood_guide():
+            parts.append(mood_guide())
 
         cfg = dict(
             response_modalities=["AUDIO"],
