@@ -126,6 +126,7 @@ class MainWindow(QMainWindow):
     _highlight_sig    = pyqtSignal(int, int, int, int, str)  # point at something on the screen
     _gesture_sig      = pyqtSignal(str, float, float)    # a hand gesture from the webcam
     _stage_sig        = pyqtSignal(object)               # open or drive something inside the window
+    _eleven_sig       = pyqtSignal()                     # open the ElevenLabs voice settings
     _phone_view_sig   = pyqtSignal(bool)                 # show / hide the phone's screen over the HUD
     _review_sig     = pyqtSignal(str, str, object, object)  # document review payload
 
@@ -450,6 +451,8 @@ class MainWindow(QMainWindow):
         self._highlight_sig.connect(self._do_highlight)
         self._gesture_sig.connect(self._do_gesture)
         self._stage_sig.connect(self._do_stage)
+        self._eleven_dialog = None
+        self._eleven_sig.connect(self._open_eleven)
 
         # Empty by default: only Lukas, until something is opened. F2 shows the full dashboard.
         from memory.config_manager import load_api_keys
@@ -3198,6 +3201,14 @@ class MainWindow(QMainWindow):
     def _do_planet_style(self, style: str):
         self._open_planet()
         self.hud.globe.set_style(style)
+
+    def _open_eleven(self):
+        from gui.eleven_dialog import ElevenDialog
+        if self._eleven_dialog is None or not self._eleven_dialog.isVisible():
+            self._eleven_dialog = ElevenDialog(self)
+        self._eleven_dialog.show()
+        self._eleven_dialog.raise_()
+        self._eleven_dialog.activateWindow()
 
     # ── the empty screen and what appears on it ──────────────────────────────
     def set_zen(self, on: bool, remember: bool = False):

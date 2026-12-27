@@ -95,7 +95,7 @@ from core.action_loader        import discover_actions
 from core.echo                 import EchoGuard
 from core.viseme               import VisemeStream
 from core                      import lukas_bridge
-from core                      import companion, installed_apps, phone_link, voicefx, wakeword
+from core                      import companion, eleven_voice, installed_apps, phone_link, voicefx, wakeword
 from core.barge                import BargeIn
 from core                      import mic
 from core.refusal             import Recovery, is_stock
@@ -694,6 +694,8 @@ class JarvisLive:
         self._briefing_sent    = False          # morning briefing fires once per process
         self._sys_monitor      = SystemMonitor()  # persistent cooldown state
         self._voice_fx         = voicefx.VoiceFx()
+        self._eleven           = eleven_voice.ElevenVoice(self._queue_voice, self._voice_finished,
+                                                          log=lambda t: self.ui.write_log(t))
         self._proactive        = ProactiveEngine()
         self._last_user_speech = time.monotonic()  # updated on every user utterance
         self._session_log: list[str] = []          # conversation turns for end-of-session summary
@@ -1280,6 +1282,8 @@ class JarvisLive:
         # answer, and that must not be thrown away.
         self._interrupted = self._generating
         self._cuts += 1
+        if self._loop:
+            self._loop.call_soon_threadsafe(self._eleven.cancel)
         q = self.audio_in_queue
         if q:
             drained = 0
@@ -1306,6 +1310,19 @@ class JarvisLive:
             except Exception:
                 pass
         self.ui.write_log("SYS: Interrupted — listening...")
+
+    def _queue_voice(self, pcm: bytes) -> None:
+        """Sound for the speaker from the ElevenLabs voice (or its held-back backup)."""
+        if self._interrupted or self.audio_in_queue is None:
+            return
+        if self._turn_done_event and self._turn_done_event.is_set():
+            self._turn_done_event.clear()
+        for at in range(0, len(pcm), 2400):
+            self.audio_in_queue.put_nowait(pcm[at:at + 2400])
+
+    def _voice_finished(self) -> None:
+        if not self._generating and self._turn_done_event:
+            self._turn_done_event.set()
 
     def _companion_may_speak(self) -> bool:
         """Only into a quiet moment: connected, not talking, not muted, and the user has not just spoken."""
@@ -2039,8 +2056,11 @@ class JarvisLive:
                             # (24000 Hz × 2 bytes/sample × 0.05 s = 2400 bytes per slice)
                             _audio_data = response.data
                             _SLICE = 2400
-                            for _i in range(0, len(_audio_data), _SLICE):
-                                self.audio_in_queue.put_nowait(_audio_data[_i : _i + _SLICE])
+                            if self._eleven.taking():
+                                self._eleven.hold(_audio_data)          # the backup, in case ElevenLabs cannot speak
+                            else:
+                                for _i in range(0, len(_audio_data), _SLICE):
+                                    self.audio_in_queue.put_nowait(_audio_data[_i : _i + _SLICE])
 
                     if response.server_content:
                         sc = response.server_content
@@ -2059,6 +2079,7 @@ class JarvisLive:
                                 if is_stock(" ".join(out_buf)):
                                     # Not the model but the service's filter. Cut it short and start clean.
                                     out_buf, in_buf = [], []
+                                    self._eleven.cancel()
                                     self._on_refusal()
                                     continue
                                 # Hand the words to the mouth as they arrive, so
@@ -2066,6 +2087,8 @@ class JarvisLive:
                                 # alone cannot show. Pure string work — it adds
                                 # nothing measurable to the response path.
                                 self._visemes.feed_text(txt)
+                                if self._eleven.taking() and not self._interrupted:
+                                    self._eleven.words(txt)
 
                         if sc.input_transcription and sc.input_transcription.text:
                             txt = _clean_transcript(sc.input_transcription.text)
@@ -2079,11 +2102,16 @@ class JarvisLive:
 
                         if getattr(sc, "interrupted", None):
                             self._generating = self._interrupted = False
+                            self._eleven.cancel()
                             self._heard_at = time.monotonic()       # the server heard a voice too
 
                         if sc.turn_complete:
                             self._generating = False
-                            if self._turn_done_event:
+                            if self._interrupted:
+                                self._eleven.cancel()
+                            else:
+                                self._eleven.end()
+                            if self._turn_done_event and not self._eleven.busy:   # else set when the voice has finished
                                 self._turn_done_event.set()
 
                             # If this turn_complete ends an interrupted response, clear the
@@ -2211,7 +2239,7 @@ class JarvisLive:
                     ):
                         self.set_speaking(False)
                         self._turn_done_event.clear()
-                    elif self._is_speaking and self.audio_in_queue.empty() and time.monotonic() - _last_sound > (4.0 if self._generating else 1.2):
+                    elif self._is_speaking and self.audio_in_queue.empty() and time.monotonic() - _last_sound > (8.0 if self._eleven.busy else 4.0 if self._generating else 1.2):
                         self.set_speaking(False)        # nothing left to say: open the microphone again, whatever was missed
                     continue
 

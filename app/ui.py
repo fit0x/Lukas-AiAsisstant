@@ -356,6 +356,9 @@ class JarvisUI:
         job["done"].wait(timeout)
         return job["ok"], job["out"]
 
+    def eleven_setup(self) -> None:
+        self._win._eleven_sig.emit()
+
     def gesture(self, name: str, x: float = 0.0, y: float = 0.0) -> None:
         self._win._gesture_sig.emit(str(name), float(x), float(y))
 
