@@ -338,6 +338,12 @@ def _get_api_key() -> str:
         return json.load(f)["gemini_api_key"]
 
 
+def _loggable(name: str, args: dict) -> dict:
+    """The arguments as they may be written to the log: what gets typed may be a password."""
+    typing = "type" in name or str(args.get("action", "")).lower() in ("type", "type_text", "smart_type")
+    return {k: "[hidden]" if typing and k in ("text", "target", "value") else v for k, v in args.items()}
+
+
 def _gemini_usable() -> bool:
     """A Gemini key is stored, and the user has not chosen to run without Gemini."""
     try:
@@ -1519,7 +1525,7 @@ class JarvisLive:
         name = fc.name
         args = dict(fc.args or {})
 
-        print(f"[LUKAS] 🔧 {name}  {args}")
+        print(f"[LUKAS] 🔧 {name}  {_loggable(name, args)}")
         _t_tool = time.monotonic()
         self.ui.set_state("THINKING")
 

@@ -425,8 +425,9 @@ class HudCanvas(QWidget):
         self._paint_tick = (self._paint_tick + 1) % (12 if self.zen else 6)
         active = (self.speaking or amp > 0.02
                   or self.state in ("THINKING", "PROCESSING"))
-        if self.globe is None and (_blinked or (self._paint_tick % 2 == 0 if active
-                                                else self._paint_tick % 3 == 0)):
+        # The empty screen has no blinking text, so it idles slower: 15 frames a second, 30 while talking.
+        every = 2 if active else 4 if self.zen else 3
+        if self.globe is None and ((_blinked and not self.zen) or self._paint_tick % every == 0):
             # Nothing is on screen when the window is hidden or minimised, so
             # rendering the avatar into it is pure waste — and this app is meant
             # to sit running all day. The animation state above keeps stepping,
