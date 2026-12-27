@@ -72,6 +72,7 @@ import time
 import threading
 from pathlib import Path
 from typing import Optional
+from core import keystore
 
 if getattr(sys, "frozen", False):
     _BASE = Path(sys.executable).parent
@@ -382,7 +383,7 @@ def api_key(refresh: bool = False) -> str:
         if _cached_key is not None and not refresh:
             return _cached_key
         try:
-            data = json.loads(_KEY_FILE.read_text(encoding="utf-8"))
+            data = keystore.read_config(_KEY_FILE)
             new_key = str(data.get("gemini_api_key") or "")
         except Exception:
             new_key = ""

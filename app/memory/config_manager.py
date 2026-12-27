@@ -5,6 +5,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from core import keystore
 
 def get_base_dir() -> Path:
     if getattr(sys, "frozen", False):
@@ -48,6 +49,7 @@ def _locked(fn):
 
 def _write_config(data: dict) -> None:
     ensure_config_dir()
+    data = keystore.protect(data, CONFIG_FILE)          # keys go to the system's credential store, not the file
     tmp = CONFIG_FILE.with_name(CONFIG_FILE.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=4), encoding="utf-8")
     for attempt in range(20):
@@ -103,7 +105,7 @@ def load_api_keys() -> dict:
     for attempt in range(3):
         try:
             data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
-            return data if isinstance(data, dict) else {}
+            return keystore.reveal(data, CONFIG_FILE) if isinstance(data, dict) else {}
         except Exception as e:
             if attempt == 2:
                 # Plain text: an emoji here raised UnicodeEncodeError on a

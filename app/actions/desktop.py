@@ -11,6 +11,7 @@ from datetime import datetime
 
 from core import outcome
 from core.undo import push_undo
+from core import keystore
 
 # pyautogui is gone from this file along with the generated-code sandbox that
 # was the only thing using it — see the note below. Nothing here drives the
@@ -26,8 +27,7 @@ def _get_base_dir() -> Path:
 
 def _get_api_key() -> str:
     path = _get_base_dir() / "config" / "api_keys.json"
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)["gemini_api_key"]
+    return keystore.read_config(path)["gemini_api_key"]
     
 def _get_desktop() -> Path:
     if _OS == "Linux":

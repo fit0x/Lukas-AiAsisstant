@@ -19,7 +19,7 @@ Last updated 2026-12-27. **Tested** means an automated test or a real run on thi
 | 12 | Proactive and 24/7 | Partial | Companion, scheduled routines, tray, start-on-login switch | Start-on-login is **off** until you turn it on |
 | 13 | Coding, projects, files | Present, not re-tested | Code helper, project agent, file organiser | No new work in this round |
 | 14 | Monitoring and crash recovery | Done | Alerts for CPU, memory, disk, battery; restart after a crash (tested) | A real crash of the full app not forced |
-| 15 | Privacy, approvals, emergency stop | Partial | Confirmations, password and bank pages hidden, Ctrl+Alt+X, typed text kept out of the log | API key is stored in plain text in `app/config` (not uploaded); stop keys are Windows only |
+| 15 | Privacy, approvals, emergency stop | Partial | Confirmations, password and bank pages hidden, Ctrl+Alt+X, API keys in Windows Credential Manager (tested), passwords never remembered or sent, log rotates and blanks keys | No Local Only mode; stop keys are Windows only; the Secret Service on Linux never tried |
 | 16 | Windows and Linux | Windows only | Tested on Windows 11 | **Linux never run**; some features are Windows only |
 
 ## Interface
@@ -30,3 +30,21 @@ Last updated 2026-12-27. **Tested** means an automated test or a real run on thi
 ## Known gaps in this review
 
 The project is large and was not audited line by line. The list above covers what was built or exercised.
+
+## Upgrade requested 2026-12-27
+
+| Item | State | Notes |
+|---|---|---|
+| 1. Fully offline voice | Not started | faster-whisper, Ollama and the Windows voices are installed; no offline conversation loop yet |
+| 2. Local Only / Hybrid / Cloud modes | Not started | Nothing yet blocks internet use |
+| 3. Autonomous agent with a task screen | Partial | `keep_going` and background tasks; no live planning screen, pause or resume |
+| 4. Emotional intelligence | Not started | Personality only; no tone or sentiment analysis |
+| 5. Discord | Not started | Needs your bot token and your existing bot's code |
+| 6. Complete GUI redesign | Partial | Sphere and theme done; side panels, pages and floating mode not |
+| 7. Encrypted secrets | Done (Windows) | Keys move on the next start; tested on a copy with the real Credential Manager. `lukas` package secrets were already encrypted |
+| 8. Linux | Not started | No Linux machine here to test on |
+| 9. Android | Partial | Pairing, voice, notifications, both screen views, buildable source (`phone/build.py`); no task screen or per-permission controls |
+| 10. Vision and automation | Partial | Named controls, highlighting, click/type/scroll with checks; multiple monitors not tested |
+| 11. 24/7 running | Partial | Crash restart, rotating logs, routines; no separate background service, start-on-login off, no long stability test |
+
+Installer: `Install Lukas.cmd` (only its check mode has been run; not tried on a clean PC).

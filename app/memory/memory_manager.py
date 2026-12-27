@@ -156,7 +156,36 @@ def _recursive_update(target: dict, updates: dict) -> bool:
     return changed
 
 
+# Passwords and the like are never remembered and never sent to a model.
+_SECRET_WORDS = {"password", "passwords", "passwd", "pwd", "passcode", "pin", "cvv", "cvc", "otp", "secret",
+                 "token", "apikey", "iban"}
+_SECRET_PAIRS = ("api_key", "card_number", "credit_card", "recovery_code", "security_code")
+
+
+def is_secret(key: str, value: str = "") -> bool:
+    from core.logfile import redact
+
+    name = re.sub(r"([a-z])([A-Z])", r"\1_\2", str(key)).lower()
+    words = set(re.split(r"[^a-z]+", name))
+    return bool(words & _SECRET_WORDS or any(p in name.replace(" ", "_") for p in _SECRET_PAIRS)
+                or "باسورد" in name or "كلمة_السر" in name.replace(" ", "_") or redact(str(value)) != str(value))
+
+
+def without_secrets(memory: dict) -> dict:
+    """A copy with every password-like entry left out. The stored file is not touched."""
+    out = {}
+    for key, entry in (memory or {}).items():
+        if isinstance(entry, dict) and "value" not in entry:
+            out[key] = without_secrets(entry)
+        elif not is_secret(key, entry.get("value", "") if isinstance(entry, dict) else entry):
+            out[key] = entry
+    return out
+
+
 def update_memory(memory_update: dict) -> dict:
+    if isinstance(memory_update, dict):
+        memory_update = without_secrets(memory_update)
+        memory_update = {k: v for k, v in memory_update.items() if v != {}}
     if not isinstance(memory_update, dict) or not memory_update:
         return load_memory()
     memory = load_memory()
@@ -213,6 +242,7 @@ def format_memory_for_prompt(memory: dict | None) -> str:
     every session connects with fewer tokens. Occasionally the model spends one
     extra round trip on recall_memory - covered by the acknowledgment it
     already speaks before any slow step."""
+    memory = without_secrets(memory) if memory else memory
     if not memory:
         return ""
 
@@ -352,7 +382,7 @@ def search_memory(query: str, limit: int = 8) -> str:
 
     An empty query is treated as "show me everything you know", capped - the
     model asks that when the user says "what do you remember about me?"."""
-    memory = load_memory()
+    memory = without_secrets(load_memory())
     words  = [w for w in re.split(r"[^\w]+", (query or "").lower()) if len(w) > 1]
 
     rows: list[tuple[int, str, str, str]] = []
@@ -405,6 +435,8 @@ def remember(key: str, value: str, category: str = "notes") -> str:
     valid = {"identity", "preferences", "projects", "relationships", "wishes", "notes"}
     if category not in valid:
         category = "notes"
+    if is_secret(key, value):
+        return "Not saved: passwords and keys are never remembered."
     update_memory({category: {key: {"value": value}}})
     return f"Remembered: {category}/{key} = {value}"
 

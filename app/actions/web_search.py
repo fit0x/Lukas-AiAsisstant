@@ -4,6 +4,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from core import keystore
 
 # ── Gemini grounding quota circuit breaker ────────────────────────────────────
 # The google_search grounding tool has its own small quota, separate from plain
@@ -74,8 +75,7 @@ API_CONFIG_PATH = BASE_DIR / "config" / "api_keys.json"
 
 
 def _get_api_key() -> str:
-    with open(API_CONFIG_PATH, "r", encoding="utf-8") as f:
-        return json.load(f)["gemini_api_key"]
+    return keystore.read_config(API_CONFIG_PATH)["gemini_api_key"]
 
 
 def _gemini_search(query: str) -> str:

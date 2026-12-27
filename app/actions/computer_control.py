@@ -17,6 +17,7 @@ from pathlib import Path
 
 from core import appidentity, outcome, pointer
 from core.lazyimport import LazyModule, installed
+from core import keystore
 
 # pyautogui and pyperclip are imported on first USE, not at launch — see
 # core/lazyimport.py for why and for what stays the same. The flags still mean
@@ -46,7 +47,7 @@ _MEMORY_PATH  = _BASE / "memory" / "long_term.json"
 
 def _load_config() -> dict:
     try:
-        return json.loads(_CONFIG_PATH.read_text(encoding="utf-8"))
+        return keystore.read_config(_CONFIG_PATH)
     except Exception:
         return {}
 

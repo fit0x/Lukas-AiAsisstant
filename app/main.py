@@ -1,12 +1,8 @@
 import sys as _sys
 if _sys.stdout is None or _sys.stderr is None:      # started without a console: keep messages in a file
     from pathlib import Path as _P
-    _f = _P(__file__).resolve().parent.parent / "data" / "lukas.log"
-    _f.parent.mkdir(exist_ok=True)
-    if _f.exists() and _f.stat().st_size > 3_000_000:
-        _f.replace(_f.with_suffix(".old.log"))
-    _log = open(_f, "a", encoding="utf-8", buffering=1)
-    _log.write("\n===== Lukas started " + __import__("time").strftime("%Y-%m-%d %H:%M:%S") + " =====\n")
+    from core import logfile as _logfile            # rotates while running and blanks anything like a key
+    _log = _logfile.start(_P(__file__).resolve().parent.parent / "data" / "lukas.log")
     _sys.stdout = _sys.stderr = _log
 import platform as _platform
 import subprocess as _subprocess
@@ -61,7 +57,7 @@ from google import genai
 from google.genai import types
 from ui import JarvisUI
 from memory.memory_manager import (
-    load_memory, update_memory, format_memory_for_prompt,
+    is_secret, load_memory, update_memory, format_memory_for_prompt,
     save_session_summary, pop_last_session,
     search_memory, set_trim_notifier,
 )
@@ -95,6 +91,7 @@ from core.action_loader        import discover_actions
 from core.echo                 import EchoGuard
 from core.viseme               import VisemeStream
 from core                      import lukas_bridge
+from core                      import keystore
 from core                      import companion, eleven_voice, installed_apps, phone_link, voicefx, wakeword
 from core.barge                import BargeIn
 from core                      import mic
@@ -334,8 +331,7 @@ def _render_prompt(template: str, values: dict) -> str:
 
 
 def _get_api_key() -> str:
-    with open(API_CONFIG_PATH, "r", encoding="utf-8") as f:
-        return json.load(f)["gemini_api_key"]
+    return keystore.read_config(API_CONFIG_PATH)["gemini_api_key"]
 
 
 def _loggable(name: str, args: dict) -> dict:
@@ -1559,6 +1555,10 @@ class JarvisLive:
             category = args.get("category", "notes")
             key      = args.get("key", "")
             value    = args.get("value", "")
+            if key and value and is_secret(key, value):
+                print(f"[Memory] not saved: {category}/{key} looks like a password or key")
+                return types.FunctionResponse(id=fc.id, name=name, response={
+                    "result": "NOT saved: you never remember passwords, PINs, card numbers or keys. Say so briefly."})
             if key and value:
                 update_memory({category: {key: {"value": value}}})
                 print(f"[Memory] 💾 save_memory: {category}/{key} = {value}")
@@ -3173,6 +3173,9 @@ def _exit_process(code: int = 0) -> None:
 def main():
     if lukas_bridge.already_running():
         return
+    moved = keystore.migrate(API_CONFIG_PATH)              # any key still written in the file goes to the credential store
+    if moved:
+        print(f"[Keys] moved {moved} key(s) into the system credential store")
     ui = JarvisUI("face.png")
     lukas_bridge.start(ui)
     phone_link.start_if_paired(ui)

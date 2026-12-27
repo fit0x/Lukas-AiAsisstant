@@ -4,6 +4,7 @@ import json
 import re
 import time
 from pathlib import Path
+from core import keystore
 
 
 def get_base_dir():
@@ -22,8 +23,7 @@ from core import gemini
 
 
 def _get_api_key() -> str:
-    with open(API_CONFIG_PATH, "r", encoding="utf-8") as f:
-        return json.load(f)["gemini_api_key"]
+    return keystore.read_config(API_CONFIG_PATH)["gemini_api_key"]
 
 
 def _get_gemini(tier: str = gemini.SMART):
