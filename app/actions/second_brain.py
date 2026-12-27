@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -13,7 +14,9 @@ import sqlite3
 import threading
 from pathlib import Path
 
-from core import confirm, outcome
+import numpy as np
+
+from core import confirm, embed, outcome
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 FOLDERS = ROOT / "data" / "brain_folders.json"
@@ -105,7 +108,71 @@ def _db() -> sqlite3.Connection:
     db.execute("CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, stamp TEXT)")
     db.execute("CREATE VIRTUAL TABLE IF NOT EXISTS chunks USING fts5(path, start UNINDEXED, body, words, "
                "tokenize='unicode61 remove_diacritics 2')")
+    db.execute("CREATE TABLE IF NOT EXISTS vectors (hash TEXT PRIMARY KEY, v BLOB)")      # meaning of each piece
     return db
+
+
+def _hash(text: str) -> str:
+    return hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()
+
+
+_learning = threading.Lock()
+
+
+def learn(batch: int = 16, limit: int = 4000) -> int:
+    """Work out the meaning of pieces not yet seen, with the local model. Returns how many were added."""
+    if not _learning.acquire(blocking=False):
+        return 0
+    added = 0
+    try:
+        embed.wake()
+        db = _db()
+        try:
+            have = {row[0] for row in db.execute("SELECT hash FROM vectors")}
+            todo = {}
+            for path, body in db.execute("SELECT path, body FROM chunks"):
+                text = f"{os.path.basename(path)}\n{body}"
+                key = _hash(text)
+                if key not in have:
+                    todo[key] = text
+            keys = list(todo)[:limit]
+            for at in range(0, len(keys), batch):
+                part = keys[at:at + batch]
+                rows = embed.embed([todo[k] for k in part])
+                if rows is None:
+                    break
+                db.executemany("INSERT OR REPLACE INTO vectors VALUES (?, ?)", [(k, r.tobytes()) for k, r in zip(part, rows)])
+                db.commit()
+                added += len(part)
+        finally:
+            db.close()
+    finally:
+        _learning.release()
+    return added
+
+
+def _learn_later() -> None:
+    threading.Thread(target=learn, daemon=True, name="notes-meaning").start()
+
+
+def _by_meaning(db, query: str, limit: int) -> list:
+    """The pieces whose meaning is closest to the question, among those already learned."""
+    known = dict(db.execute("SELECT hash, v FROM vectors"))
+    if not known:
+        return []
+    asked = embed.embed([query], "search_query", timeout=20)
+    if asked is None:
+        return []
+    rows, matrix = [], []
+    for path, start, body in db.execute("SELECT path, start, body FROM chunks"):
+        v = known.get(_hash(f"{os.path.basename(path)}\n{body}"))
+        if v is not None:
+            rows.append((path, start, body))
+            matrix.append(np.frombuffer(v, np.float32))
+    if not rows:
+        return []
+    close = np.stack(matrix) @ asked[0]
+    return [rows[i] for i in np.argsort(close)[::-1][:limit] if close[i] > 0.55]
 
 
 def refresh(db) -> int:
@@ -145,25 +212,33 @@ STOP = {"how", "did", "do", "the", "my", "in", "is", "it", "a", "an", "of", "to"
 
 
 def search(query: str, limit: int = 6):
+    """The best pieces for a question: those holding its words and those meaning the same, merged."""
     words = [w for w in re.findall(r"\w+", query.lower()) if w not in STOP and len(w) > 1]
-    if not words:
+    if not query.strip():
         return 0, []
     match = " OR ".join(f'"{w}"*' for w in words[:12])
     with _lock:
         db = _db()
         try:
             total = refresh(db)
-            rows = db.execute("SELECT path, start, body FROM chunks WHERE chunks MATCH ? "
-                              "ORDER BY bm25(chunks, 6.0, 0.0, 1.0, 0.7) LIMIT 40", (match,)).fetchall()
+            by_words = db.execute("SELECT path, start, body FROM chunks WHERE chunks MATCH ? "
+                                  "ORDER BY bm25(chunks, 6.0, 0.0, 1.0, 0.7) LIMIT 40", (match,)).fetchall() if words else []
+            by_meaning = _by_meaning(db, query, 20)
         finally:
             db.close()
-    # prefer pieces that hold more of the words, and no more than two from one file
-    rows.sort(key=lambda r: -sum(w in (r[0] + " " + r[2] + " " + _words(r[2])).lower() for w in words))
+    _learn_later()
+    # prefer pieces that hold more of the words
+    by_words.sort(key=lambda r: -sum(w in (r[0] + " " + r[2] + " " + _words(r[2])).lower() for w in words))
+    score: dict = {}
+    for ranked in (by_words, by_meaning):                   # a piece high on either list, or on both, comes first
+        for place, row in enumerate(ranked):
+            key = (row[0], int(row[1]), row[2])
+            score[key] = score.get(key, 0.0) + 1.0 / (4 + place)
     out, per_file = [], {}
-    for path, start, body in rows:
+    for path, start, body in sorted(score, key=score.get, reverse=True):
         if per_file.get(path, 0) < 2 and len(out) < limit:
             per_file[path] = per_file.get(path, 0) + 1
-            out.append((path, int(start), body))
+            out.append((path, start, body))
     return total, out
 
 
@@ -189,6 +264,11 @@ def second_brain(parameters: dict, player=None) -> str:
 
         def run():
             _save_folders(sorted(set(folders()) | {str(path)}))
+            with _lock:
+                db = _db()
+                refresh(db)
+                db.close()
+            _learn_later()
             return outcome.done("second_brain", result=f"Lukas can now read {path}")
         return confirm.request("second_brain_allow", "Let Lukas read this folder?",
                                f"{path}\nWhat is found in it is sent to the AI model when you ask about it.", run)

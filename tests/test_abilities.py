@@ -29,6 +29,7 @@ def asked(monkeypatch):
 
 def test_second_brain_reads_only_allowed_folders_and_no_secrets(tmp_path, monkeypatch, asked):
     brain = load("second_brain")
+    monkeypatch.setattr(brain.embed, "embed", lambda *a, **k: None)        # words only here
     monkeypatch.setattr(brain, "FOLDERS", tmp_path / "folders.json")
     monkeypatch.setattr(brain, "INDEX", tmp_path / "index.db")
     project = tmp_path / "bot"

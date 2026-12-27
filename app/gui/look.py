@@ -564,7 +564,7 @@ class AppearanceOverlay(QFrame):
             grid.addWidget(w, rowi[0], 1)
             rowi[0] += 1
 
-        self._centre = _Seg((("deck", "ARC CORE"), ("core", "REACTOR"), ("face", "FACE")), centre)
+        self._centre = _Seg((("sphere", "SPHERE"), ("deck", "ARC CORE"), ("core", "REACTOR"), ("face", "FACE")), centre)
         self._centre.picked.connect(self.centre_picked.emit)
         row("CENTRE", self._centre)
 
@@ -708,7 +708,7 @@ class AppearanceOverlay(QFrame):
         for k, v in UI_LOOK_DEFAULTS.items():
             LOOK[k] = dict(v) if isinstance(v, dict) else v
         LOOK.set("panels", LOOK["panels"])
-        self.centre_picked.emit("deck")
+        self.centre_picked.emit("sphere")
         self.accent_picked.emit(ACCENTS[0][1])
         self.look_changed.emit("*")
         self._close(rebuild=True)

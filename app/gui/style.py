@@ -47,7 +47,7 @@ def hud_font(size: float, weight=None, italic: bool = False) -> QFont:
     New's letters are wide and light and the same size reads bigger."""
     f = QFont()
     f.setFamilies(DISPLAY_FAMILIES)
-    f.setPointSizeF(float(size) + 1.0)
+    f.setPointSizeF(max(8.5, float(size) + 1.0))
     _apply_weight(f, weight)
     f.setItalic(bool(italic))
     return f
@@ -57,7 +57,7 @@ def mono_font(size: float, weight=None) -> QFont:
     """A monospace at a point size, for keys, codes and columns of figures."""
     f = QFont()
     f.setFamilies(MONO_FAMILIES)
-    f.setPointSizeF(float(size))
+    f.setPointSizeF(max(8.0, float(size)))
     _apply_weight(f, weight)
     return f
 
@@ -67,7 +67,7 @@ def px_font(px: float, weight=QFont.Weight.Normal, mono: bool = False,
     """A face at a pixel size, for painted widgets that lay text out by pixel."""
     f = QFont()
     f.setFamilies(MONO_FAMILIES if mono else DISPLAY_FAMILIES)
-    f.setPixelSize(max(1, int(px)))
+    f.setPixelSize(max(10, int(px)))
     _apply_weight(f, weight)
     if spacing:
         f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, float(spacing))

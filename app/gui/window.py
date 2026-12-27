@@ -2752,7 +2752,7 @@ class MainWindow(QMainWindow):
         style = get_hud_style()
         # None of them is "off", so all read as active — this is a choice
         # between looks, not a switch with a disabled side. Each tap moves on.
-        self._hud_btn.setText({"face": "🧑  HUD: ANIMATED FACE", "core": "◉  HUD: REACTOR CORE"}
+        self._hud_btn.setText({"sphere": "✦  HUD: AI SPHERE", "face": "🧑  HUD: ANIMATED FACE", "core": "◉  HUD: REACTOR CORE"}
                               .get(style, "◎  HUD: DECK CORE"))
         self._hud_btn.setStyleSheet(btn_css("choice"))
         self._hud_btn.setToolTip({
@@ -2776,7 +2776,7 @@ class MainWindow(QMainWindow):
         except Exception:
             pass
         self._refresh_hud_btn()
-        self._log.append_log({"face": "SYS: HUD switched to the animated face.",
+        self._log.append_log({"sphere": "SYS: HUD switched to the AI sphere.", "face": "SYS: HUD switched to the animated face.",
                               "core": "SYS: HUD switched to the reactor core."}.get(
                                   want, "SYS: HUD switched to the deck core."))
 

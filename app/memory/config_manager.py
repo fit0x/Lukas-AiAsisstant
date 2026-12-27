@@ -175,7 +175,7 @@ def save_push_to_talk_enabled(enabled: bool) -> None:
     _save_flag("push_to_talk_enabled", enabled)
 
 
-HUD_STYLES = ("deck", "face", "core")
+HUD_STYLES = ("sphere", "deck", "face", "core")
 
 
 def get_hud_style() -> str:
@@ -188,8 +188,8 @@ def get_hud_style() -> str:
     """
     # Mark 58: the Deck is the look a new install starts with; a choice
     # already made (the head, the reactor) is kept.
-    v = str(load_api_keys().get("hud_style", "deck")).strip().lower()
-    return v if v in HUD_STYLES else "deck"
+    v = str(load_api_keys().get("hud_style", "sphere")).strip().lower()
+    return v if v in HUD_STYLES else "sphere"
 
 
 def save_hud_style(style: str) -> None:

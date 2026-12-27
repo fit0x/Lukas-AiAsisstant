@@ -89,6 +89,8 @@ class HudCanvas(QWidget):
         self._core_phase = 0.0
         self.globe = None          # planet mode's Earth (gui/globe.py), when on
         self.zen = False           # nothing but the talking centrepiece
+        from gui.sphere import Sphere
+        self._sphere = Sphere()     # the glowing AI sphere
 
         self._tick       = 0
         self._scale      = 1.0
@@ -372,6 +374,8 @@ class HudCanvas(QWidget):
             self.globe.step(dt)
             if self._tick % 3 == 0 and self._on_screen():
                 self.update()
+        elif self.hud_style == "sphere":
+            self._sphere.step(dt, 0.0 if self.muted else amp, self.speaking, self.state in ("THINKING", "PROCESSING"))
         elif self._avatar is not None and self.hud_style == "face":
             self._avatar.step(dt, amp, speaking=self.speaking,
                               muted=self.muted, state=self.state,
@@ -589,6 +593,9 @@ class HudCanvas(QWidget):
             r = min(W * (0.33 if LOOK.hud else 0.36), band_h / k)
             return cx, band_t + band_h / 2.0, r
         fw = min(W, H)
+        if self.hud_style == "sphere":
+            r = min(W * 0.34, band_h / 2.0 / 1.35)
+            return cx, band_t + band_h / 2.0, r * 1.2
         if self.hud_style == "face" and self._avatar is not None:
             r_head = min(fw * 0.355, band_h / (self._avatar.SPAN + 0.08))
             head_cy = band_t + (band_h - self._avatar.SPAN * r_head) / 2.0 + r_head
@@ -1033,17 +1040,26 @@ class HudCanvas(QWidget):
                     break
                 d -= ln
 
+    def _sphere_accent(self, accent: QColor) -> QColor:
+        """While talking the sphere brightens to ice-cyan instead of the old orange."""
+        return qcol(C.PRI).lighter(150) if self.speaking and not self.muted else accent
+
     def _paint_zen(self, p: QPainter) -> None:
         """Only Lukas: a dark ground, a soft glow and the talking centrepiece."""
         W, H = self.width(), self.height()
         p.fillRect(self.rect(), qcol(C.BG))
         cx, cy = W / 2.0, H / 2.0
         main, acc = self._core_colours()
-        glow = QRadialGradient(QPointF(cx, cy), max(W, H) * 0.45)
-        glow.setColorAt(0.0, with_alpha(acc, 0.16))
-        glow.setColorAt(1.0, with_alpha(acc, 0.0))
-        p.fillRect(self.rect(), QBrush(glow))
-        if self.hud_style == "face" and self._avatar is not None:
+        if self.hud_style == "sphere":              # it carries its own glow
+            self._sphere.paint(p, cx, cy, min(W, H) * 0.27, main, self._sphere_accent(acc))
+        else:
+            glow = QRadialGradient(QPointF(cx, cy), max(W, H) * 0.45)
+            glow.setColorAt(0.0, with_alpha(acc, 0.16))
+            glow.setColorAt(1.0, with_alpha(acc, 0.0))
+            p.fillRect(self.rect(), QBrush(glow))
+        if self.hud_style == "sphere":
+            pass
+        elif self.hud_style == "face" and self._avatar is not None:
             r = min(W * 0.34, H * 0.8 / (self._avatar.SPAN + 0.08))
             self._avatar.paint(p, cx, cy - self._avatar.SPAN * r / 2.0 + r, r, main, acc, qcol(C.BG))
         elif self._reactor is not None:
@@ -1084,6 +1100,10 @@ class HudCanvas(QWidget):
         if self.globe is not None:
             sy = H - 74.0                      # the state line drops below the planet
             self._paint_planet(p, W, H)
+        elif self.hud_style == "sphere":
+            gx, gy, r = self.core_geometry()
+            main, acc = self._core_colours()
+            self._sphere.paint(p, gx, gy, r / 1.2, main, self._sphere_accent(acc))
         elif self.hud_style == "deck":
             gx, gy, r = self.core_geometry()
             self._paint_deck(p, gx, gy, r)
