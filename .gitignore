@@ -1,0 +1,9 @@
+.venv/
+data/
+__pycache__/
+.pytest_cache/
+client_secret*.json
+app/config/api_keys.json
+app/config/certs/
+app/memory/*.json
+app/memory/tasks/

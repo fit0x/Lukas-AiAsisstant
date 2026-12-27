@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lukas</title><link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="empty">
+<header>
+  <h1>LUKAS</h1><span id="brain">starting</span>
+  <button id="private" class="quiet" aria-pressed="false" title="Use only the AI on this PC">Private: off</button>
+  <button id="open-settings" class="quiet">Settings</button>
+</header>
+<main>
+  <aside class="side" aria-label="This PC">
+    <section><h2>Processor <b id="cpu"></b></h2><canvas id="cpu-chart" class="chart"></canvas><div id="cores" aria-hidden="true"></div></section>
+    <section class="frame"><h2>Memory and storage</h2><dl id="meters"></dl></section>
+    <section><h2>Network <b id="net"></b></h2><canvas id="net-chart" class="chart"></canvas><p class="key"><i></i>Download <i class="dash"></i>Upload</p></section>
+    <section class="frame"><h2>Most memory used</h2><table><thead><tr><th>Program</th><th>Parts</th><th>Memory</th></tr></thead><tbody id="programs"></tbody></table></section>
+    <section class="grow"><h2>World news</h2><ul id="news"></ul></section>
+  </aside>
+  <div id="center">
+    <section id="stage" aria-label="Assistant">
+      <canvas id="orb" title="Drag to turn, scroll to zoom, double-click to come back to this PC"></canvas>
+      <div id="status"><p id="state" aria-live="polite">Ready</p><p id="activity"></p></div>
+      <p id="place"></p>
+    </section>
+    <div id="log" aria-live="polite" aria-label="Chat"></div>
+    <div id="dock">
+      <div id="approvals"></div>
+      <form id="form">
+        <textarea id="text" rows="1" dir="auto" placeholder="Ask Lukas anything / اسأل لوكاس" aria-label="Message"></textarea>
+        <button class="main">Send</button>
+      </form>
+      <div class="row"><button type="button" id="mic" class="quiet" aria-pressed="false">Turn on “Hey Lukas”</button><button type="button" id="mute" class="quiet" aria-pressed="false">Voice replies: on</button></div>
+    </div>
+  </div>
+  <aside class="side" aria-label="Your day">
+    <section><p id="clock"></p><p id="date"></p></section>
+    <section class="frame"><h2>Weather <b id="temp"></b></h2><p id="sky"></p><canvas id="weather-chart" class="chart"></canvas></section>
+    <section><h2>Reminders</h2><ul id="reminders"></ul></section>
+    <section class="frame"><h2>Your messages, last 5 weeks</h2><div id="days"></div></section>
+    <section class="grow"><h2>Connections</h2><ul id="links"></ul></section>
+  </aside>
+</main>
+<footer><span>Recent actions</span><ol id="actions"></ol><span id="uptime"></span></footer>
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="top"><h2 id="settings-title">Settings</h2><button id="close" class="main">Save and close</button><p id="note" role="status"></p></div>
+  <p class="hint only-old">Only the brain is needed. Everything else is optional, so set up what you want and leave the rest empty.</p>
+  <p class="hint only-new">Nothing here is required. Lukas can already use your screen, your apps and your default browser. Open a box only if you want what it adds.</p>
+
+  <details open id="d-brain"><summary>Brain <span id="s-brain"></span></summary>
+    <p class="hint">Saved keys are encrypted and stay hidden, so their boxes look empty.</p>
+    <label>Gemini key (free) <input type="password" data-secret="gemini_key" autocomplete="off"></label>
+    <p class="hint"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Get a Gemini key</a>, then press Create API key and copy it.</p>
+    <label>Groq key (free backup) <input type="password" data-secret="groq_key" autocomplete="off"></label>
+    <p class="hint"><a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">Get a Groq key</a></p>
+    <label>Claude key (paid, optional) <input type="password" data-secret="claude_key" autocomplete="off"></label>
+    <label>Which to try first <select data-setting="providers"><option value="gemini,groq">Gemini, then Groq</option><option value="claude,gemini,groq">Claude, then Gemini, then Groq</option><option value="groq,gemini">Groq, then Gemini</option></select></label>
+  </details>
+
+  <details open id="d-you"><summary>You and your privacy</summary>
+    <label>What Lukas calls you <input data-setting="name" autocomplete="off"></label>
+    <label><input type="checkbox" id="greeting"> Greet me with the weather and top world news when Lukas opens</label>
+    <label>Your city <input data-setting="city" placeholder="Doha"></label>
+    <p>Private: keep these on this PC only</p>
+    <div id="sources" class="row"></div>
+    <p class="hint">Ticked: only the small AI on this PC reads it. More private, but slower and makes more mistakes. Unticked: the online AIs can read it too. Ticked answers also use a robotic Windows voice, because the online voice would need the text.</p>
+  </details>
+
+  <details id="d-voice"><summary>Voice <span id="speech"></span></summary>
+    <ol>
+      <li><button data-do="speech" id="install">Install speech (about 630 MB from Hugging Face)</button><span id="installed">Speech is installed.</span></li>
+      <li>Close Settings and press <b>Turn on “Hey Lukas”</b> under the chat box.</li>
+      <li>Allow the microphone, then say “Hey Lukas, what's the weather?” or «يا لوكاس، كيف الطقس؟»</li>
+    </ol>
+    <p>Pick a voice. Each one plays a short example.</p>
+    <label>Speed <select data-setting="voice_rate" id="rate"></select></label>
+    <div id="voices"></div>
+    <label><input type="checkbox" id="online-speech"> Use Groq to understand my speech</label>
+    <p class="hint">Much faster (under a second instead of about 4), but what you say after “Hey Lukas” is sent to Groq. Needs a Groq key. Listening for the name always stays on this PC, and Private mode never uses Groq.</p>
+    <p class="hint">Otherwise your speech is turned into text on this PC. Replies that aren't private are sent to Microsoft's free voice service to be spoken.</p>
+  </details>
+
+  <details id="d-chrome"><summary>Your Chrome <span id="s-chrome"></span></summary>
+    <p class="hint">Optional. Lukas already works in your browser by pressing things on screen. This makes websites faster and lets it work in tabs you aren't looking at. Takes about 2 minutes.</p>
+    <ol>
+      <li><button data-do="chrome">Open the Lukas extension folder</button></li>
+      <li>In your normal Chrome (not this window), type <code>chrome://extensions</code> in the address bar.</li>
+      <li>Turn on <b>Developer mode</b> at the top right, then press <b>Load unpacked</b>.</li>
+      <li>Choose the <b>chrome-extension</b> folder, or paste the path shown above. The status here changes to Connected.</li>
+    </ol>
+    <p class="hint">It talks only to Lukas on this PC. Lukas asks once per site for each request, and again before anything is sent, changed or deleted. You can remove it in Chrome at any time.</p>
+  </details>
+
+  <details><summary>Telegram on your phone <span id="tg"></span></summary>
+    <p class="hint">Takes about 3 minutes. Lets you message Lukas from your phone while your PC is on.</p>
+    <ol>
+      <li>In Telegram, open <a href="https://t.me/BotFather" target="_blank" rel="noreferrer">@BotFather</a> (blue check mark) and send <code>/newbot</code>.</li>
+      <li>Give it any name, then a username that ends in <code>bot</code>, such as <code>my_lukas_123_bot</code>.</li>
+      <li>BotFather replies with a long token. Copy it here:<label>Bot token <input type="password" data-secret="telegram_token" autocomplete="off"></label></li>
+      <li><button data-do="pair">Pair my phone</button> Then send the code it shows to your new bot.</li>
+    </ol>
+  </details>
+
+  <details><summary>Gmail and Google Calendar <span id="s-google"></span></summary>
+    <p class="hint">Takes about 15 minutes. This is the longest one, because Google makes you create your own private app.</p>
+    <ol>
+      <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noreferrer">Google Cloud</a>, name the project Lukas, and press Create.</li>
+      <li>Turn on <a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noreferrer">Gmail API</a> and <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noreferrer">Google Calendar API</a> with the Enable button.</li>
+      <li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noreferrer">Google Auth Platform</a>, press Get started, name it Lukas, and choose <b>External</b>.</li>
+      <li>Under <b>Audience</b>, add your own Gmail address as a test user.</li>
+      <li>Under <b>Clients</b>, create a client of type <b>Desktop app</b> and download its JSON file.</li>
+      <li>Open that file with Notepad, copy everything, and paste it here:<label>Google client JSON <textarea data-secret="google_client" rows="2" autocomplete="off"></textarea></label></li>
+      <li><button data-do="google">Connect Google</button> Sign in on Google's page. It warns that the app isn't verified, which is expected because the app is your own.</li>
+    </ol>
+    <p class="hint">Google may ask you to connect again every 7 days while the project is in testing.</p>
+  </details>
+
+  <details><summary>Reset</summary>
+    <div class="row"><button data-do="disconnect">Disconnect Google</button><button data-do="clear">Clear chat history</button></div>
+  </details>
+</dialog>
+<script src="/static/app.js"></script>
+<script src="/static/dash.js"></script>
+</body>
+</html>
