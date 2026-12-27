@@ -441,6 +441,7 @@ class MainWindow(QMainWindow):
         self._privacy_badge.setVisible(local_only.is_on())
         self._privacy_sig.connect(self._on_privacy)
         QTimer.singleShot(0, self._refresh_identity_rows)      # after the whole window exists
+        QTimer.singleShot(0, self._restore_folded)
         local_only.on_change(self._privacy_sig.emit)          # may be switched from a worker thread
         self._cam_stream_sig.connect(self._on_cam_stream)
         self._cam_frame_sig.connect(self._on_cam_frame)
@@ -1818,6 +1819,10 @@ class MainWindow(QMainWindow):
         self._hud_btn.clicked.connect(self._toggle_hud_style)
         self._refresh_hud_btn()
 
+        float_btn = _row(QPushButton("\u25ce  FLOATING MODE"), self._BTN_DIM)
+        float_btn.clicked.connect(self._float)
+        float_btn.setToolTip("Shrink Lukas to a small sphere that stays on top. Double-click it to come back.")
+
         self._privacy_btn = _row(QPushButton())
         self._privacy_btn.clicked.connect(self._toggle_privacy)
         self._refresh_privacy_btn()
@@ -2833,6 +2838,27 @@ class MainWindow(QMainWindow):
                               "core": "SYS: HUD switched to the reactor core."}.get(
                                   want, "SYS: HUD switched to the deck core."))
 
+    def _restore_folded(self) -> None:
+        from memory.config_manager import load_api_keys
+        folded = set(load_api_keys().get("ui_collapsed") or [])
+        for panel in self.findChildren(HoloPanel):
+            if panel._side and panel._index in folded:
+                panel.set_collapsed(True)
+
+    def _float(self) -> None:
+        from gui.floating import FloatingOrb
+        if getattr(self, "_orb", None) is None:
+            self._orb = FloatingOrb(self.hud, self._unfloat)
+        self._orb.show()
+        self.hide()
+
+    def _unfloat(self) -> None:
+        if getattr(self, "_orb", None) is not None and self._orb.isVisible():
+            self._orb.hide()
+            self.showNormal()
+            self.raise_()
+            self.activateWindow()
+
     def _refresh_privacy_btn(self):
         on = local_only.is_on()
         self._privacy_btn.setText(f"\U0001f512  LOCAL ONLY: {'ON' if on else 'OFF'}")
@@ -3112,6 +3138,7 @@ class MainWindow(QMainWindow):
     # ── Irreversible-action confirmation ─────────────────────────────────────
 
     def _show_confirm_banner(self, title: str, detail: str):
+        self._unfloat()
         self._hide_confirm_banner()
         ov = ConfirmBanner(title, detail, parent=self.centralWidget())
         ov.answered.connect(self._on_confirm_answered)

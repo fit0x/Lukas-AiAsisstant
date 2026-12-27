@@ -572,6 +572,31 @@ class HoloPanel(QWidget):
     small buttons can sit at the right of the header (add_header_widget)."""
 
     HEADER = 30
+    collapsed = False
+
+    def mousePressEvent(self, e):
+        # side panels fold up when their header is clicked
+        if self._side and e.button() == Qt.MouseButton.LeftButton and e.position().y() <= self.HEADER:
+            self.set_collapsed(not self.collapsed, remember=True)
+        else:
+            super().mousePressEvent(e)
+
+    def set_collapsed(self, on: bool, remember: bool = False) -> None:
+        if on == self.collapsed:
+            return
+        if on:
+            self._heights = (self.minimumHeight(), self.maximumHeight())
+            self.setFixedHeight(self.HEADER + 6)        # what is below the header is clipped, not destroyed
+        else:
+            self.setMinimumHeight(self._heights[0])
+            self.setMaximumHeight(self._heights[1])
+        self.collapsed = on
+        self.update()
+        if remember:
+            from memory.config_manager import load_api_keys, update_config
+            folded = set(load_api_keys().get("ui_collapsed") or [])
+            folded.symmetric_difference_update({self._index} if (self._index in folded) != on else set())
+            update_config(ui_collapsed=sorted(folded))
 
     def __init__(self, title: str = "", code: str = "", parent=None, pad: int = 10,
                  lean: str = ""):
