@@ -95,7 +95,7 @@ from core.action_loader        import discover_actions
 from core.echo                 import EchoGuard
 from core.viseme               import VisemeStream
 from core                      import lukas_bridge
-from core                      import installed_apps, phone_link, voicefx, wakeword
+from core                      import companion, installed_apps, phone_link, voicefx, wakeword
 from core.barge                import BargeIn
 from core                      import mic
 from core.refusal             import Recovery, is_stock
@@ -727,6 +727,7 @@ class JarvisLive:
         from core.watcher import watcher
         from memory.config_manager import load_api_keys as _cfg
         watcher.start(self._show_screen, lambda: bool(self.session and self._awake), _cfg().get("watch_screen", True) is not False)
+        companion.start(self.speak, self._companion_may_speak, self.ui.write_log)      # warnings, tips and chat
         lukas_bridge.attach(self, self.ui, self._action_registry, self._plugin_registry)
         self.ui.get_plugins = self._plugin_registry.list_for_ui
         self.ui.get_plugin_settings = self._plugin_registry.settings_schemas  # ⚙ settings tab
@@ -1305,6 +1306,13 @@ class JarvisLive:
             except Exception:
                 pass
         self.ui.write_log("SYS: Interrupted — listening...")
+
+    def _companion_may_speak(self) -> bool:
+        """Only into a quiet moment: connected, not talking, not muted, and the user has not just spoken."""
+        with self._speaking_lock:
+            speaking = self._is_speaking
+        return bool(self.session and self._awake and not speaking and not self.ui.muted
+                    and time.monotonic() - self._last_user_speech > 12 and not confirm_gate.pending_title())
 
     def speak(self, text: str):
         if not self._loop or not self.session:

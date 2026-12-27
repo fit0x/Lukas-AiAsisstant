@@ -204,8 +204,8 @@ def find(what, app="", typing=False):
 
 def _after(view, done):
     """What changed, so nothing is called finished without looking."""
-    time.sleep(0.8)
-    now = screenview.look(budget_s=2.5, allow_ocr=False)
+    time.sleep(0.4)
+    now = screenview.look(budget_s=1.5, allow_ocr=False)
     note = "The screen changed." if screenview.changed(view, now) else "Nothing visible changed, so check it before saying it worked."
     return f"{done} {note}\n" + outcome.untrusted("screen", describe(now, 70)[1][:4500])
 

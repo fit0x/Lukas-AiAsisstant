@@ -27,6 +27,12 @@ def on_stop(callback) -> None:
         _callbacks.append(callback)
 
 
+def busy() -> bool:
+    """True while any background job is working on the screen."""
+    with _lock:
+        return any(not e.is_set() for e in _events)
+
+
 def stop_all() -> int:
     """Stop every job. Returns how many were running."""
     with _lock:

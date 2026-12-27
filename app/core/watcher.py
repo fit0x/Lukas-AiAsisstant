@@ -17,6 +17,7 @@ PRIVATE = re.compile(r"\b(bank|banking|paypal|password|passwords|1password|bitwa
 BROWSERS = ("chrome", "msedge", "firefox", "brave", "opera", "vivaldi")
 GAME_HINT = re.compile(r"\\(steamapps|epic games|riot games|games|xboxgames|\.minecraft|prismlauncher|curseforge)\\|\\(javaw?|robloxplayerbeta|minecraft[^\\]*)\.exe$", re.I)
 WIDTH = 1280
+MIN_GAP = 5.0           # seconds between the pictures sent on its own; asking about the screen sends one at once
 
 
 class Watcher:
@@ -108,6 +109,8 @@ class Watcher:
                 if self.held:
                     self._last = None
                     continue
+                if time.monotonic() - self._sent_at < MIN_GAP:
+                    continue                # fewer pictures keep the conversation short, so replies stay quick
                 shot = self.picture()
                 if shot:
                     self.send(shot)

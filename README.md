@@ -26,6 +26,7 @@ The window and live voice are based on [JARVIS Mark LVIII by FatihMakes](app/NOT
 - **Voice:** "use a deep / high / robot / echo / radio voice", "normal voice".
 - **Crash recovery:** `Start Lukas.cmd` runs `app/supervisor.py`, which restarts him up to three times in ten minutes.
 - **Hands-free (both off unless asked):** "turn on the wake word" (then start with "Hey Lukas"), "turn on gestures" (webcam; open hand stops him, fist mutes, two fingers the globe).
+- **Companion:** he comments on his own when something on screen is worth it (warnings, tips, ideas). "Be quiet" turns it off; "keep me company" turns it back on. The screen pictures go to Google.
 - **Remote Control** opens a page to your Wi-Fi only after you press it. Avoid it on shared Wi-Fi.
 
 ## What Lukas will and won't do
