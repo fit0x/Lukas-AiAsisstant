@@ -111,6 +111,10 @@ def background_tasks(parameters: dict, player=None) -> str:
         ok = eng.cancel(task["id"])
         return (outcome.done("background_tasks", task_id=task["id"], cancelled=True)
                 if ok else outcome.failed("background_tasks", "that task is not running"))
+    if action in ("pause", "resume"):
+        ok = getattr(eng, action)(task["id"])
+        return (outcome.done("background_tasks", task_id=task["id"], **{action + "d": True})
+                if ok else outcome.failed("background_tasks", f"that task cannot be {action}d right now"))
     if action == "steer":
         ok = eng.steer(task["id"], a.get("note") or "")
         return (outcome.done("background_tasks", task_id=task["id"], note_added=True)
@@ -137,6 +141,7 @@ TOOL = {
         "announced by itself when done. "
         "list = the tasks and their state; status = how one is going; result = a finished task's "
         "result; finish = stop now and write up what was found; cancel = stop without a result; "
+        "pause = stop after the current step and keep the work; resume = carry on a paused one; "
         "steer = add an instruction to a running task (note); agents = the available agents. "
         "task_id may be left empty to mean the latest task."),
     "brief": "Hands long work (research, reports) to a background agent: start, list, status, "
@@ -146,7 +151,7 @@ TOOL = {
         "type": "OBJECT",
         "properties": {
             "action": {"type": "STRING",
-                       "enum": ["start", "list", "status", "result", "finish", "cancel", "steer", "agents"]},
+                       "enum": ["start", "list", "status", "result", "finish", "cancel", "pause", "resume", "steer", "agents"]},
             "task": {"type": "STRING", "description": "for start: the whole task, self-contained"},
             "agent": {"type": "STRING", "description": "for start: researcher | general"},
             "minutes": {"type": "INTEGER", "description": "for start: time budget in minutes"},

@@ -1548,7 +1548,7 @@ class TaskRow(QWidget):
 
     clicked = pyqtSignal(str)
     _COLOURS = {"running": "PRI", "queued": "TEXT_DIM", "scheduled": "ACC2",
-                "waiting_quota": "ACC", "done": "GREEN", "failed": "RED", "cancelled": "TEXT_DIM"}
+                "waiting_quota": "ACC", "paused": "ACC", "done": "GREEN", "failed": "RED", "cancelled": "TEXT_DIM"}
 
     def __init__(self, parent=None):
         super().__init__(parent)

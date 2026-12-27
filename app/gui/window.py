@@ -1652,7 +1652,7 @@ class MainWindow(QMainWindow):
             tasks = eng.list(12) if eng else []
         except Exception:
             tasks = []
-        active = [t for t in tasks if t["status"] in ("running", "waiting_quota", "queued", "scheduled")]
+        active = [t for t in tasks if t["status"] in ("running", "waiting_quota", "queued", "scheduled", "paused")]
         shown = (active + [t for t in tasks if t not in active])[:len(self._task_rows)]
         for i, row in enumerate(self._task_rows):
             task = shown[i] if i < len(shown) else None
@@ -1683,6 +1683,24 @@ class MainWindow(QMainWindow):
                      if e.get("kind") in ("progress", "tool", "note", "state", "finding")]
             body = head + "\n\n" + "\n".join(lines)
         self._show_content("BACKGROUND TASK", body[:4000])
+        if t["status"] in ("running", "waiting_quota", "queued", "scheduled", "paused"):
+            pause, stop = self._task_btns
+            action = "resume" if t["status"] == "paused" else "pause"
+            pause.setText(action.upper())
+            for button, what in ((pause, action), (stop, "cancel")):
+                button.setProperty("action", what)
+                button.setProperty("task", tid)
+                button.show()
+
+    def _task_action(self, button) -> None:
+        from core.tasks import desktop
+        tid, action = button.property("task"), button.property("action")
+        eng = desktop.engine()
+        if not eng or not getattr(eng, action)(tid):
+            self._log.append_log(f"SYS: That task cannot be changed right now ({action}).")
+            return
+        self._log.append_log(f"SYS: Task {action}: {eng.get(tid)['title']}")
+        QTimer.singleShot(1500, lambda: (self._open_task(tid), self._refresh_tasks()))   # after the step ends
 
     def _build_right_panel(self) -> QWidget:
         w = QWidget()
@@ -1968,6 +1986,18 @@ class MainWindow(QMainWindow):
         dismiss = IconButton("close", 22)
         dismiss.setToolTip("Dismiss")
         dismiss.clicked.connect(w.hide)
+
+        # shown only while the panel holds an unfinished background task
+        self._task_btns = []
+        for text in ("PAUSE", "STOP"):
+            b = QPushButton(text)
+            b.setFont(px_font(10, QFont.Weight.DemiBold, spacing=1.0))
+            b.setStyleSheet(btn_css("choice"))
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda _=False, b=b: self._task_action(b))
+            b.hide()
+            w.add_header_widget(b)
+            self._task_btns.append(b)
         w.add_header_widget(dismiss)
 
         self._content_display = QTextEdit()
@@ -2020,6 +2050,8 @@ class MainWindow(QMainWindow):
         label, dash, rest = str(title or "").partition(" — ")
         self._content_title_lbl.setText((label.upper() + dash + rest)[:48])
         self._content_ts_lbl.setText(_time.strftime("%H:%M:%S"))
+        for button in self._task_btns:
+            button.hide()
         self._content_display.setPlainText(text)
         self._content_display.moveCursor(
             self._content_display.textCursor().MoveOperation.Start

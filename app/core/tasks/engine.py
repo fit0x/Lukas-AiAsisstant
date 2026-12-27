@@ -43,7 +43,7 @@ from core.tasks import agents as agent_profiles
 from core.tasks.brain import NoModel
 from core.tasks.store import TaskStore, new_id
 
-ACTIVE = ("queued", "scheduled", "running", "waiting_quota")
+ACTIVE = ("queued", "scheduled", "running", "waiting_quota", "paused")
 MAX_ATTEMPTS = 3
 QUOTA_WAIT = 300                 # seconds a task sleeps when no model answered
 _RESULT_CAP = 40_000
@@ -52,6 +52,7 @@ _KEEP_RECENT_TOOL_TURNS = 8
 
 _WORKER_RULES = """
 [HOW YOU WORK]
+- With your first tool call, write your plan as one short line: 1) ... 2) ... 3) ...
 - Nobody is waiting on each step. Use your tools until the task is actually done,
   then write the final result as your last message, with no tool call in it.
 - Alongside a tool call you may write ONE short progress line, twelve words at
@@ -249,6 +250,29 @@ class TaskEngine:
         self._finish(tid, "cancelled")
         return True
 
+    def pause(self, tid: str) -> bool:
+        """Stop after the current step and keep everything, until resume()."""
+        t = self.store.get(tid)
+        if not t or t["status"] not in ACTIVE or t["status"] == "paused":
+            return False
+        with self._lock:
+            flags = self._flags.get(tid)
+            if flags is not None:                   # running now: stop as for a shutdown, then mark it
+                flags["halt"] = flags["pause"] = True
+                return True
+        self.store.update(tid, status="paused")
+        self._event(tid, "state", "paused")
+        return True
+
+    def resume(self, tid: str) -> bool:
+        t = self.store.get(tid)
+        if not t or t["status"] != "paused":
+            return False
+        self.store.update(tid, status="queued", quota_until=0.0)
+        self._event(tid, "state", "resumed")
+        self._wake.set()
+        return True
+
     def steer(self, tid: str, note: str) -> bool:
         note = " ".join(str(note or "").split())
         t = self.store.get(tid)
@@ -294,7 +318,10 @@ class TaskEngine:
             self._finish(tid, "failed", error=f"{type(e).__name__}: {e}")
         finally:
             with self._lock:
-                self._flags.pop(tid, None)
+                flags = self._flags.pop(tid, None) or {}
+                if flags.get("pause") and self.store.get(tid)["status"] == "running":   # not if it finished first
+                    self.store.update(tid, status="paused")
+                    self._event(tid, "state", "paused")
             self._wake.set()
 
     def _system_prompt(self, task: dict, profile, has_web: bool) -> str:
