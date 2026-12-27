@@ -95,6 +95,7 @@ _hud_framed(AppearanceOverlay)
 from gui.widgets import (AppTiles, ArcLogo, CommandFrame, DataRow, HeaderBar,
                          HoloPanel, IconButton, PanelText, RingGauge, RoutineRow, Sparkline,
                          StateChip, StatusStrip, TaskRow)
+from core import local_only
 
 
 class MainWindow(QMainWindow):
@@ -119,6 +120,7 @@ class MainWindow(QMainWindow):
     _quiz_sig       = pyqtSignal(str, object, object)  # (topic, questions, grader)
     _quiz_hide_sig  = pyqtSignal()
     _planet_open_sig  = pyqtSignal()                     # planet mode: show the globe
+    _privacy_sig      = pyqtSignal()                     # Local Only was switched on or off
     _planet_close_sig = pyqtSignal()                     # close it, core back to centre
     _planet_go_sig    = pyqtSignal(float, float, float, str)  # fly to (lat, lng, zoom, name)
     _planet_zoom_sig  = pyqtSignal(float)                # multiply the zoom
@@ -430,6 +432,16 @@ class MainWindow(QMainWindow):
         self._camera_sig.connect(self._show_camera_frame)
         self._confirm_sig.connect(self._show_confirm_banner)
         self._confirm_hide_sig.connect(self._hide_confirm_banner)
+
+        self._privacy_badge = QLabel("\U0001f512 LOCAL ONLY", self.hud)      # on the centrepiece: seen in every view
+        self._privacy_badge.setFont(px_font(12, QFont.Weight.DemiBold, spacing=2.0))
+        self._privacy_badge.setStyleSheet("color:#4ade80; background:#052e1a; border:1px solid #4ade80;"
+                                          "border-radius:9px; padding:3px 10px;")
+        self._privacy_badge.move(14, 14)
+        self._privacy_badge.setVisible(local_only.is_on())
+        self._privacy_sig.connect(self._on_privacy)
+        QTimer.singleShot(0, self._refresh_identity_rows)      # after the whole window exists
+        local_only.on_change(self._privacy_sig.emit)          # may be switched from a worker thread
         self._cam_stream_sig.connect(self._on_cam_stream)
         self._cam_frame_sig.connect(self._on_cam_frame)
         self._video_open_sig.connect(self._on_video_open)
@@ -1380,6 +1392,8 @@ class MainWindow(QMainWindow):
             mode = str(get_provider_mode() or "gemini")
             engine = "GEMINI LIVE" if mode == "gemini" else f"LOCAL {mode.upper()}"
             voice = str(get_voice() or "--").upper()
+            if local_only.is_on():
+                engine, voice = "LOCAL (OFFLINE)", "WINDOWS"
         except Exception:
             engine, voice = "GEMINI LIVE", "--"
         self._engine_label = engine
@@ -1785,6 +1799,10 @@ class MainWindow(QMainWindow):
         self._hud_btn = _row(QPushButton())
         self._hud_btn.clicked.connect(self._toggle_hud_style)
         self._refresh_hud_btn()
+
+        self._privacy_btn = _row(QPushButton())
+        self._privacy_btn.clicked.connect(self._toggle_privacy)
+        self._refresh_privacy_btn()
 
         w.adjustSize()
         return w
@@ -2782,6 +2800,26 @@ class MainWindow(QMainWindow):
         self._log.append_log({"sphere": "SYS: HUD switched to the AI sphere.", "face": "SYS: HUD switched to the animated face.",
                               "core": "SYS: HUD switched to the reactor core."}.get(
                                   want, "SYS: HUD switched to the deck core."))
+
+    def _refresh_privacy_btn(self):
+        on = local_only.is_on()
+        self._privacy_btn.setText(f"\U0001f512  LOCAL ONLY: {'ON' if on else 'OFF'}")
+        self._privacy_btn.setStyleSheet(btn_css("on" if on else "off"))
+        self._privacy_btn.setToolTip("On: speech, thinking and voice run on this PC and Lukas connects to nothing "
+                                     "else. Other programs on the PC keep their own internet access.")
+
+    def _toggle_privacy(self):
+        from actions.privacy_mode import privacy_mode      # one path, with its confirmation, for button and voice
+        self._log.append_log("SYS: " + privacy_mode({"action": "cloud" if local_only.is_on() else "local"}))
+
+    def _on_privacy(self):
+        on = local_only.is_on()
+        self._privacy_badge.setVisible(on)
+        self._refresh_identity_rows()
+        if hasattr(self, "_privacy_btn"):
+            self._refresh_privacy_btn()
+        if on and self._stage._web is not None:               # a page already open may hold a live connection
+            self._stage._web.setUrl(QUrl("about:blank"))
 
     def _toggle_ptt(self):
         from memory.config_manager import (get_push_to_talk_enabled,

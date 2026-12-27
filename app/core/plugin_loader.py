@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from memory.config_manager import get_plugin_enabled, get_plugin_config
+from core import local_only
 
 _NAME_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]{0,63}$")
 _DEFAULT_PARAMS = {"type": "OBJECT", "properties": {}}
@@ -121,6 +122,8 @@ class PluginRegistry:
         rec = self._plugins.get(name)
         if rec is None or not rec.valid:
             return f"Plugin '{name}' is not available."
+        if local_only.refusal(name):
+            return local_only.refusal(name)
         if not get_plugin_enabled(name):
             return f"The '{name}' plugin is currently disabled."
         try:

@@ -369,6 +369,7 @@ class OpenAICompatLLM:
             max_tools = int(_LOCAL_BUDGET["max_tools"])
             max_chars = int(_LOCAL_BUDGET["max_tool_chars"])
 
+        self.effort = str(cfg.get("reasoning_effort") or "").strip()
         self.caps = dict(DEFAULT_CAPS)
         self.caps.update({
             "tools": bool(cfg.get("tools", True)),
@@ -415,6 +416,8 @@ class OpenAICompatLLM:
             # `complete()` feeds background requests that have no such filter —
             # so it is moved out of the answer at the source.
             body["reasoning_split"] = True
+        if self.effort:
+            body["reasoning_effort"] = self.effort
         return body
 
     # -- one-shot, synchronous: this is what core/gemini.py's ladder uses ----

@@ -28,6 +28,7 @@ The window and live voice are based on [JARVIS Mark LVIII by FatihMakes](app/NOT
 - **Hands-free (both off unless asked):** "turn on the wake word" (then start with "Hey Lukas"), "turn on gestures" (webcam; open hand stops him, fist mutes, two fingers the globe).
 - **Companion:** he comments on his own when something on screen is worth it (warnings, tips, ideas). "Be quiet" turns it off; "keep me company" turns it back on. The screen pictures go to Google.
 - **ElevenLabs voice (optional):** say "set up ElevenLabs", type your key in the box and pick a voice. Google still listens and thinks; only the words are sent to ElevenLabs. If it cannot speak, the normal voice takes over.
+- **Local Only:** the CONTROLS panel (or "go local") switches to a conversation that runs on this PC: Whisper, Ollama and the Windows voice, with Lukas's own connections to anything else refused. Talk only, English voice, about 16 s per reply on a 4-core CPU. Not a firewall: other programs keep their internet access.
 - **Setup:** `Install Lukas.cmd` installs what is missing. API keys are kept in Windows Credential Manager; passwords are never saved to memory.
 - **Remote Control** opens a page to your Wi-Fi only after you press it. Avoid it on shared Wi-Fi.
 

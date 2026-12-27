@@ -399,6 +399,10 @@ class PipelineEngine:
             warm = getattr(part, "warmup", None)
             if warm is not None:
                 jobs.append(warm(self._log))
+        if getattr(self._llm, "effort", ""):
+            # A model on this PC: load it and let it read the instructions and tools once, before anyone asks.
+            hello = [*self._messages(), {"role": "user", "content": "hi"}]
+            jobs.append(asyncio.to_thread(self._llm.complete, hello, self._tools, timeout=180.0))
         if jobs:
             await asyncio.gather(*jobs, return_exceptions=True)
 

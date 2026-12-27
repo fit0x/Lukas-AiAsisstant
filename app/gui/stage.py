@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
 
 from gui.style import hud_font, mono_font
 from gui.theme import C
+from core import local_only
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 PHOTOS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff", ".ico", ".svg"}
@@ -256,6 +257,18 @@ class Stage(QWidget):
             profile.setPersistentStoragePath(str(ROOT / "data" / "web"))
             profile.setCachePath(str(ROOT / "data" / "web" / "cache"))
             profile.downloadRequested.connect(self.ask_download.emit)
+
+            from PyQt6.QtWebEngineCore import QWebEngineUrlRequestInterceptor
+
+            class Gate(QWebEngineUrlRequestInterceptor):     # Chromium has its own network stack
+                def interceptRequest(self, info):
+                    url = info.requestUrl()
+                    if (local_only.is_on() and url.scheme() in ("http", "https", "ws", "wss", "ftp")
+                            and not local_only.is_loopback(url.host())):
+                        info.block(True)
+
+            self._gate = Gate(self)
+            profile.setUrlRequestInterceptor(self._gate)
 
             class Page(QWebEnginePage):
                 def createWindow(self, _kind):      # "open in a new tab" stays in this one

@@ -91,7 +91,7 @@ from core.action_loader        import discover_actions
 from core.echo                 import EchoGuard
 from core.viseme               import VisemeStream
 from core                      import lukas_bridge
-from core                      import keystore
+from core                      import keystore, local_only
 from core                      import companion, eleven_voice, installed_apps, phone_link, voicefx, wakeword
 from core.barge                import BargeIn
 from core                      import mic
@@ -347,7 +347,17 @@ def _gemini_usable() -> bool:
         cfg = load_api_keys()
     except Exception:
         return False
-    return bool(str(cfg.get("gemini_api_key") or "").strip()) and not cfg.get("local_only")
+    return bool(str(cfg.get("gemini_api_key") or "").strip()) and not cfg.get("local_only") and not local_only.is_on()
+
+
+def _pipeline_settings():
+    """(which provider fills each slot, settings for one provider). Local Only overrides both, saving nothing."""
+    from memory.config_manager import get_pipeline, get_provider_config
+    if not local_only.is_on():
+        return get_pipeline(), get_provider_config
+    from core import embed
+    embed.wake()                                            # starts Ollama if it is not running
+    return dict(local_only.PIPELINE), lambda pid: local_only.provider_config(pid, get_provider_config(pid))
 
 
 def _load_system_prompt() -> str:
@@ -724,6 +734,8 @@ class JarvisLive:
         )
         from core.watcher import watcher
         from memory.config_manager import load_api_keys as _cfg
+        # a new mode means a new session: nothing carries over from the online one, or to it
+        local_only.on_change(lambda: self.request_reconnect(keep_context=False, reason="privacy mode"))
         watcher.start(self._show_screen, lambda: bool(self.session and self._awake), _cfg().get("watch_screen", True) is not False)
         companion.start(self.speak, self._companion_may_speak, self.ui.write_log)      # warnings, tips and chat
         lukas_bridge.attach(self, self.ui, self._action_registry, self._plugin_registry)
@@ -1343,6 +1355,17 @@ class JarvisLive:
         self.ui.write_log(f"ERR: {tool_name} — {short}")
         self.speak(f"Sir, {tool_name} encountered an error. {short}")
 
+    def _local_config(self, user_name: str, now) -> types.LiveConnectConfig:
+        """Local Only: a conversation, with instructions short enough for a small model on a CPU to follow.
+
+        No tools and no memory notes: qwen3.5:2b was measured opening apps when asked the capital of France, and
+        bringing the notes up in unrelated answers."""
+        text = (f"You are {self._asst_name}, {user_name or 'the user'}'s friendly assistant. Answer directly, in one "
+                "short sentence, in the language they used. You are offline and can only talk: if asked to do "
+                "something on the computer or to look something up, say you cannot in this mode. "
+                f"It is {now.strftime('%A %d %B %Y, %H:%M')}.")
+        return types.LiveConnectConfig(response_modalities=["AUDIO"], system_instruction=text)
+
     def _build_config(self) -> types.LiveConnectConfig:
         from datetime import datetime
 
@@ -1357,6 +1380,8 @@ class JarvisLive:
 
         memory     = load_memory()
         mem_str    = format_memory_for_prompt(memory)
+        if local_only.is_on():
+            return self._local_config(_user_name, datetime.now())
         sys_prompt = _load_system_prompt()
 
         now      = datetime.now()
@@ -1550,6 +1575,10 @@ class JarvisLive:
         _t_tool = time.monotonic()
         self.ui.set_state("THINKING")
 
+        blocked = local_only.refusal(name)
+        if blocked:
+            self.ui.write_log(f"SYS: Local Only mode blocked {name}.")
+            return types.FunctionResponse(id=fc.id, name=name, response={"result": blocked})
 
         if name == "save_memory":
             category = args.get("category", "notes")
@@ -2706,6 +2735,8 @@ class JarvisLive:
     # "providers are not installed" — the assistant then runs exactly as it did
     # before any of this existed.
     def _engine_mode(self) -> str:
+        if local_only.is_on():
+            return "pipeline"
         try:
             from memory.config_manager import get_provider_mode
             return get_provider_mode()
@@ -2724,10 +2755,9 @@ class JarvisLive:
         if self._engine_mode() != "pipeline":
             return None
         try:
-            from memory.config_manager import get_pipeline, get_provider_config
             from providers import registry
 
-            pipe = get_pipeline()
+            pipe, get_provider_config = _pipeline_settings()
             llm_id = str(pipe.get("llm") or "").strip()
             if not llm_id:
                 raise RuntimeError("no language model is chosen")
@@ -2791,11 +2821,10 @@ class JarvisLive:
                 yield session
             return
 
-        from memory.config_manager import get_pipeline, get_provider_config
         from providers import registry
         from providers.engine_pipeline import PipelineEngine
 
-        pipe = get_pipeline()
+        pipe, get_provider_config = _pipeline_settings()
 
         def part(slot):
             pid = str(pipe.get(slot) or "").strip()
@@ -2814,6 +2843,8 @@ class JarvisLive:
         # engine finds it in the audio. With push-to-talk the key release is the
         # signal and the detector stays out of the way.
         engine.auto_turn = not self._ptt_enabled
+        if local_only.is_on():
+            engine._history_chars = 3000        # the last few exchanges: more would overflow the local model
         self._engine = engine
         try:
             yield engine
@@ -3173,6 +3204,7 @@ def _exit_process(code: int = 0) -> None:
 def main():
     if lukas_bridge.already_running():
         return
+    local_only.install()                                   # before anything can connect anywhere
     moved = keystore.migrate(API_CONFIG_PATH)              # any key still written in the file goes to the credential store
     if moved:
         print(f"[Keys] moved {moved} key(s) into the system credential store")

@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 from core import emergency, outcome
+from core import local_only
 
 OFF = Path(__file__).resolve().parent.parent.parent / "data" / "companion.off"
 MODELS = ("gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite")
@@ -97,6 +98,8 @@ class Companion:
     # ── one turn of the loop ────────────────────────────────────────────────
     def step(self) -> str:
         """Look if it is time, speak if it is worth it. Returns what was said."""
+        if local_only.is_on():
+            return ""                       # it looks at the screen with an online model
         now = self.clock()
         if not enabled() or emergency.busy() or not self.ready():
             return ""

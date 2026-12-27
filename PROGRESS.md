@@ -35,8 +35,8 @@ The project is large and was not audited line by line. The list above covers wha
 
 | Item | State | Notes |
 |---|---|---|
-| 1. Fully offline voice | Not started | faster-whisper, Ollama and the Windows voices are installed; no offline conversation loop yet |
-| 2. Local Only / Hybrid / Cloud modes | Not started | Nothing yet blocks internet use |
+| 1. Fully offline voice | Partial | Tested with generated speech, outside connections blocked: 3 of 3 questions heard and answered, first sound about 16 s after speaking. Not tried with a real microphone. English voices only. Talk only: qwen3.5:2b opened apps unprompted when given tools. No offline wake-word test |
+| 2. Local Only / Hybrid / Cloud modes | Partial | Local Only and normal (cloud) done, with button, voice tool and badge; no Hybrid mode. Guard covers Lukas's own process, not other programs |
 | 3. Autonomous agent with a task screen | Partial | `keep_going` and background tasks; no live planning screen, pause or resume |
 | 4. Emotional intelligence | Not started | Personality only; no tone or sentiment analysis |
 | 5. Discord | Not started | Needs your bot token and your existing bot's code |

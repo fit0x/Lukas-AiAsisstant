@@ -12,6 +12,7 @@ import asyncio
 import re
 import time
 from pathlib import Path
+from core import local_only
 
 FLAG = Path(__file__).resolve().parent.parent.parent / "data" / "eleven_voice.on"
 ENDS = re.compile(r"[.!?؟…。](?=\s|$)|\n")
@@ -31,7 +32,7 @@ def settings() -> dict:
 
 
 def enabled() -> bool:
-    return FLAG.exists()
+    return FLAG.exists() and not local_only.is_on()
 
 
 def set_enabled(on: bool) -> None:
