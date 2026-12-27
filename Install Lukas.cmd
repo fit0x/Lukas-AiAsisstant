@@ -24,6 +24,7 @@ if not exist "%PY%" (
   py -3.12 -m venv .venv || goto :failed
 )
 echo [ok] Python environment
+if not defined CHECK git config core.hooksPath .githooks >nul 2>&1
 
 if not defined CHECK (
   echo Installing what Lukas needs. The first time takes several minutes...

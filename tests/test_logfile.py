@@ -23,3 +23,15 @@ def test_it_rotates_and_keeps_only_a_few(tmp_path):
     assert names == ["x.1.log", "x.2.log", "x.log"]
     assert all(p.stat().st_size <= 260 for p in tmp_path.iterdir())
     assert "line 059" in "".join(p.read_text(encoding="utf-8") for p in tmp_path.iterdir())
+
+
+def test_crash_output_is_cleaned_too(tmp_path, monkeypatch):
+    import sys
+
+    import supervisor
+
+    monkeypatch.setattr(supervisor, "LOG", tmp_path / "crash.log")
+    secret = "AIza" + "C" * 35
+    assert supervisor._run([sys.executable, "-c", f"import sys; sys.stderr.write('boom {secret}')"]) == 0
+    text = (tmp_path / "crash.log").read_text(encoding="utf-8")
+    assert "boom [hidden]" in text and secret not in text

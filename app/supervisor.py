@@ -11,6 +11,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from core.logfile import redact
+
 APP = Path(__file__).resolve().parent
 LOG = APP.parent / "data" / "crash.log"
 MAX_RESTARTS = 3
@@ -35,7 +37,18 @@ def _run(command: list) -> int:
     if LOG.is_file() and LOG.stat().st_size > 1_000_000:
         LOG.unlink()
     with LOG.open("a", encoding="utf-8") as errors:
-        return subprocess.call(command, cwd=str(APP), stderr=errors)
+        code = subprocess.call(command, cwd=str(APP), stderr=errors)
+    _clean()                        # crash output is written straight to the file, past the log's own filter
+    return code
+
+
+def _clean() -> None:
+    try:
+        text = LOG.read_text(encoding="utf-8", errors="replace")
+        if redact(text) != text:
+            LOG.write_text(redact(text), encoding="utf-8")
+    except OSError:
+        pass
 
 
 def supervise(command: list, run=_run, sleep=time.sleep, clock=time.monotonic, tell=_tell, write=_write) -> int:

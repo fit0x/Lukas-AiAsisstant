@@ -1,0 +1,6 @@
+#!/bin/sh
+# Refuses a commit whose added lines look like they hold a key. Prints file names only, never the value.
+py=.venv/Scripts/python.exe
+[ -x "$py" ] || py=.venv/bin/python
+[ -x "$py" ] || py=python3
+exec "$py" tools/secret_check.py
