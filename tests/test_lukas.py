@@ -114,7 +114,8 @@ def test_failed_preview_blocks_click(monkeypatch):
     assert not used
 
 
-@pytest.mark.parametrize("p", ["~/.ssh/id_rsa", "~/AppData/x", "C:/Windows/win.ini", "~/Desktop/a/api_keys.json", "~/Desktop/../../Public/x", "~/k.pem"])
+@pytest.mark.parametrize("p", ["~/.ssh/id_rsa", "~/AppData/x", "C:/Windows/win.ini" if os.name == "nt" else "/etc/passwd",
+                              "~/.config/google-chrome/Default/x", "~/.mozilla/firefox/x", "~/Desktop/a/api_keys.json", "~/Desktop/../../Public/x", "~/k.pem"])
 def test_sensitive_paths_blocked(p):
     with pytest.raises(ValueError):
         pc.safe_path(p)

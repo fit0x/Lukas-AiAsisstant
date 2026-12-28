@@ -7,7 +7,8 @@ from ..store import DATA
 
 HOME = Path.home()
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-SECRET_PARTS = {".ssh", ".aws", ".gnupg", ".claude", "appdata", ".git"}
+SECRET_PARTS = {".ssh", ".aws", ".gnupg", ".claude", "appdata", ".git",
+                ".config", ".local", ".mozilla", ".kube", ".docker", ".password-store"}      # where Linux programs keep sign-ins
 SECRET_FILES = ("api_keys", "secrets", "credentials", "id_rsa", "id_ed25519", ".env", "wallet")
 SECRET_EXT = {".pem", ".key", ".pfx", ".p12", ".kdbx"}
 

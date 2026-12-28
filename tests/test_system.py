@@ -5,6 +5,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "app"))
 import pytest
 from core import confirm, lukas_bridge, screen_tools, system_tools as s
 
+windows = pytest.mark.skipif(os.name != "nt", reason="Windows settings pages and program paths")
+
 
 @pytest.mark.parametrize("c", ["Set-MpPreference -x 1", "netsh advfirewall set x", "Set-NetFirewallProfile -All", "wevtutil x", "Clear-Disk 0", "format D:", "net user bob",
                                "Remove-Item 'C:\\Windows' -Recurse", "Remove-Item -Recurse C:\\", "Disable-BitLocker C:"])
@@ -48,6 +50,7 @@ def test_settings():
     assert s.page_for("wifi settings") == "network-wifi" and s.page_for("Windows Update") == "windowsupdate" and s.page_for("zzz") == ""
 
 
+@windows
 @pytest.mark.parametrize("title,ok", [("Settings", True), ("Some game", False)])
 def test_settings_page_is_only_claimed_when_in_front(monkeypatch, title, ok):
     from core import screenact, screenview as v
@@ -57,6 +60,7 @@ def test_settings_page_is_only_claimed_when_in_front(monkeypatch, title, ok):
     assert ("page is open" in s.open_setting({"page": "sound"})) == ok
 
 
+@windows
 def test_programs_lukas_opened_belong_to_the_user(monkeypatch):
     from core import appidentity as a
 
