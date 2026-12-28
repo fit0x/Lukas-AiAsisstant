@@ -42,7 +42,7 @@ The project is large and was not audited line by line. The list above covers wha
 | 5. Discord | Skipped | The user chose to skip it (2026-12-28) |
 | 6. Complete GUI redesign | Partial | Sphere, theme, folding panels, floating mode, and pages for privacy, devices, skills and tool servers |
 | 7. Encrypted secrets | Done (Windows) | Keys move on the next start; tested on a copy with the real Credential Manager. `lukas` package secrets were already encrypted |
-| 8. Linux | Not started | No Linux machine here to test on |
+| 8. Linux | Partial | Installs, 248 tests pass and the window opens on Ubuntu 24.04 (GitHub runs this on every push). Never tried on a real desktop: sound, screen reading, clicking and Wayland are unknown |
 | 9. Android | Partial | New "PC tasks" page: pause, resume and stop from the phone. Built, PC side tested, not yet installed or tried on the phone |
 | 10. Vision and automation | Partial | Chess, keep-going, screen questions and the phone view follow the window in front; tested with a simulated second screen only |
 | 11. 24/7 running | Partial | Crash restart, rotating logs, routines, start-on-login button. Window-only run of 10 min (hidden, 199 state changes): 0 errors, memory 98 to 109 MB, still creeping about 0.3 MB a minute. No long run with voice; no background service |

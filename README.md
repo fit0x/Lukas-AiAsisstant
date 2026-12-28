@@ -31,6 +31,7 @@ The window and live voice are based on [JARVIS Mark LVIII by FatihMakes](app/NOT
 - **Local Only:** the CONTROLS panel (or "go local") switches to a conversation that runs on this PC: Whisper, Ollama and the Windows voice, with Lukas's own connections to anything else refused. English only, usually 1 to 7 s to answer on a 4-core CPU. Say "open" or "close" and an app's name (then press CONFIRM), "minimize", "switch to", "set the volume to 40", or ask the time. Not a firewall: other programs keep their internet access.
 - **Stability test:** `python tools/soak.py --minutes 45` runs the window and an offline conversation under time, memory and CPU limits.
 - **Window:** click a side panel's header to fold it. CONTROLS → FLOATING MODE leaves a small sphere on top; double-click it to return. A background task's view has PAUSE and STOP.
+- **Linux (experimental):** `./start-lukas.sh`. The tests pass and the window opens on Ubuntu 24.04, checked by GitHub on every push; never used on a real Linux desktop with a microphone.
 - **Setup:** `Install Lukas.cmd` installs what is missing. API keys are kept in Windows Credential Manager; passwords are never saved to memory.
 - **Remote Control** opens a page to your Wi-Fi only after you press it. Avoid it on shared Wi-Fi.
 

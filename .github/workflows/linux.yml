@@ -28,3 +28,10 @@ jobs:
           grep -E "^(FAILED|ERROR)|passed|failed|^E  .*Error|Fatal" out.txt | tail -9 | while read -r line; do echo "::notice::$line"; done
           exit $code
         shell: bash
+      - name: The window opens
+        run: |
+          python tools/window_check.py > w.txt 2>&1 && code=0 || code=$?
+          tail -20 w.txt; tail -3 w.txt | while read -r line; do echo "::notice::$line"; done
+          sh -n start-lukas.sh
+          exit $code
+        shell: bash
