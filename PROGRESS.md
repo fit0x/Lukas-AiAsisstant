@@ -35,16 +35,34 @@ The project is large and was not audited line by line. The list above covers wha
 
 | Item | State | Notes |
 |---|---|---|
-| 1. Fully offline voice | Partial | Tested with generated speech, outside connections blocked: 3 of 3 questions heard and answered, first sound about 16 s after speaking. Not tried with a real microphone. English voices only. Talk only: qwen3.5:2b opened apps unprompted when given tools. No offline wake-word test |
+| 1. Fully offline voice | Done, English only | See the measurements below. Tried with the user's own microphone: 3 of 3 complete sentences understood, one word wrong. App commands by fixed phrase, with CONFIRM. No Arabic (Windows has no Arabic voice here); offline wake word not tested |
 | 2. Local Only / Hybrid / Cloud modes | Partial | Local Only and normal (cloud) done, with button, voice tool and badge; no Hybrid mode. Guard covers Lukas's own process, not other programs |
-| 3. Autonomous agent with a task screen | Partial | Tasks show a written plan and live steps, with pause, resume and stop (buttons and voice), tested with a stand-in model. The plan has not been seen from the real model |
+| 3. Autonomous agent with a task screen | Partial | A plan is asked for first and shown (seen from the real model), live steps, pause, resume, stop. The plan is not ticked off step by step |
 | 4. Emotional intelligence | Partial | Opt-in "adapt to my mood" instruction to the online model, which hears the voice. No local tone analysis; not judged in a real conversation |
-| 5. Discord | Not started | Needs your bot token (typed into the app, not into chat) and your existing bot's code |
-| 6. Complete GUI redesign | Partial | Sphere, theme, folding side panels, floating mode done. No separate pages for devices, MCP, skills or privacy |
+| 5. Discord | Skipped | The user chose to skip it (2026-12-28) |
+| 6. Complete GUI redesign | Partial | Sphere, theme, folding panels, floating mode, and pages for privacy, devices, skills and tool servers |
 | 7. Encrypted secrets | Done (Windows) | Keys move on the next start; tested on a copy with the real Credential Manager. `lukas` package secrets were already encrypted |
 | 8. Linux | Not started | No Linux machine here to test on |
-| 9. Android | Partial | Pairing, voice, notifications, both screen views, buildable source (`phone/build.py`); no task screen or per-permission controls |
-| 10. Vision and automation | Partial | Named controls, highlighting, click/type/scroll with checks. Reading and clicking handle several screens and scaling (code checked, not tried on two screens); chess, keep-going and screen sharing look at the main screen only |
+| 9. Android | Partial | New "PC tasks" page: pause, resume and stop from the phone. Built, PC side tested, not yet installed or tried on the phone |
+| 10. Vision and automation | Partial | Chess, keep-going, screen questions and the phone view follow the window in front; tested with a simulated second screen only |
 | 11. 24/7 running | Partial | Crash restart, rotating logs, routines, start-on-login button. Window-only run of 10 min (hidden, 199 state changes): 0 errors, memory 98 to 109 MB, still creeping about 0.3 MB a minute. No long run with voice; no background service |
 
 Installer: `Install Lukas.cmd` (only its check mode has been run; not tried on a clean PC).
+
+### Offline speed, measured 2026-12-28 (i5-1035G1, 16 GB, no GPU)
+
+| Step | Before | Now |
+|---|---|---|
+| Hearing (about 3 s of speech) | 2.7 s, base | 0.6 s, tiny.en |
+| Making the voice, per sentence | 4 to 7 s, PowerShell | 0.06 to 0.19 s, in-process |
+| First sound after you stop talking | about 16 s | 3.6 to 7.2 s for questions, 0.8 to 1.5 s for commands and the time |
+
+The target of 5 seconds is met for most questions, not all: the first question after a start, and longer ones, take up to 7 s.
+
+| Model | First sentence (median) | Right answers | RAM |
+|---|---|---|---|
+| qwen3.5:2b (kept) | 3.0 to 3.4 s | 20 of 20 | 2.4 GB |
+| qwen3.5:0.8b (removed) | 1.9 to 2.3 s | 16 of 20, invented the weather | 0.5 GB |
+| gemma3:1b (removed) | 0.9 s | 4 of 8, invented facts | 0.9 GB |
+
+Lukas's window: 6 to 8% of one core while shown, 1% minimised.
