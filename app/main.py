@@ -2848,6 +2848,7 @@ class JarvisLive:
         # signal and the detector stays out of the way.
         engine.auto_turn = not self._ptt_enabled
         if local_only.is_on():
+            engine.on_speech = local_only.load_model
             engine.command = lambda text: offline_commands.run(text, self.ui)
             engine._history_chars = 3000        # the last few exchanges: more would overflow the local model
         self._engine = engine

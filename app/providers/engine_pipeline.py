@@ -112,6 +112,7 @@ class PipelineEngine:
         self._stt = stt
         self._tts = tts
         self._log = log or (lambda m: None)
+        self.on_speech = None       # called as the user starts talking, to get the model ready (Local Only)
         self.command = None         # text -> what to answer, for a sentence that needs no model (Local Only)
         self._history_chars = history_chars
 
@@ -286,6 +287,8 @@ class PipelineEngine:
             self._vad_speech_ms += ms
             self._vad_quiet_ms = 0.0
             if self._vad_speech_ms >= _VAD_MIN_SPEECH_MS:
+                if self.on_speech is not None and not self._vad_started:
+                    self._loading = asyncio.create_task(asyncio.to_thread(self.on_speech))
                 self._vad_started = True
             return
 

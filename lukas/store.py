@@ -82,11 +82,25 @@ def _dpapi(data: bytes, encrypt: bool) -> bytes:
 def _crypt(data: bytes, encrypt: bool) -> bytes:
     if sys.platform == "win32":
         return _dpapi(data, encrypt)
-    from cryptography.fernet import Fernet      # for a future Linux server
-    key = os.environ.get("LUKAS_SECRET_KEY")
+    from cryptography.fernet import Fernet
+    box = Fernet(os.environ.get("LUKAS_SECRET_KEY") or _desktop_key(create=encrypt))
+    return box.encrypt(data) if encrypt else box.decrypt(data)
+
+
+def _desktop_key(create: bool) -> str:
+    """The key to the secrets file, kept in the Linux desktop's credential store."""
+    import keyring
+    from cryptography.fernet import Fernet
+    try:
+        key = keyring.get_password("Lukas", "secrets-file")
+        if not key and create:
+            keyring.set_password("Lukas", "secrets-file", Fernet.generate_key().decode())
+            key = keyring.get_password("Lukas", "secrets-file")      # read back: what is locked must open again
+    except keyring.errors.KeyringError as e:
+        raise RuntimeError(f"No credential store here ({e}). On a server, set LUKAS_SECRET_KEY to a Fernet key.") from e
     if not key:
-        raise RuntimeError("Set LUKAS_SECRET_KEY (a Fernet key) on this server")
-    return Fernet(key).encrypt(data) if encrypt else Fernet(key).decrypt(data)
+        raise RuntimeError("The key to the secrets file is missing from this computer's credential store.")
+    return key
 
 
 class Secrets:

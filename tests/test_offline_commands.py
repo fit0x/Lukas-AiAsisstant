@@ -118,6 +118,7 @@ def test_a_very_quiet_microphone_is_heard_and_an_empty_room_is_not():
     async def turns(speech):
         engine, heard = PipelineEngine(SimpleNamespace(caps={}), Stt()), []
         engine.auto_turn = True
+        engine.on_speech = lambda: woken.append(1)
 
         async def hear(text):
             heard.append(text)
@@ -132,4 +133,6 @@ def test_a_very_quiet_microphone_is_heard_and_an_empty_room_is_not():
         await engine.close()
         return len(heard)
 
-    assert asyncio.run(turns(0.004)) == 1 and asyncio.run(turns(0.0)) == 0
+    woken = []
+    assert asyncio.run(turns(0.0)) == 0 and not woken
+    assert asyncio.run(turns(0.004)) == 1 and woken == [1], "the model is woken once, as the speech starts"

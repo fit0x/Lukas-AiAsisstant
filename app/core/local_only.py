@@ -192,6 +192,17 @@ def speech_model_here() -> bool:
     return isinstance(try_to_load_from_cache(f"Systran/faster-whisper-{SPEECH_MODEL}", "model.bin"), str)
 
 
+def load_model() -> None:
+    """Have Ollama load the model. It frees that memory after five idle minutes; if it is loaded this does nothing."""
+    model = provider_config(PIPELINE["llm"], {})["model"]
+    body = json.dumps({"model": model}).encode()
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        opener.open(urllib.request.Request(OLLAMA + "/api/generate", body, {"Content-Type": "application/json"}), timeout=60).close()
+    except OSError as e:
+        print(f"[LocalOnly] the model could not be loaded early: {e}")
+
+
 PIPELINE = {"llm": "openai_compat@ollama", "stt": "whisper@local", "tts": "system_tts@system"}
 
 
