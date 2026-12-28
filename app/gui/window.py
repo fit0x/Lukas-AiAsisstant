@@ -1680,6 +1680,8 @@ class MainWindow(QMainWindow):
                     f"{t['budget']['minutes']} min · {t['used']['rounds']} rounds")
             if t.get("error"):
                 head += f"\n{t['error']}"
+            if t.get("plan"):
+                head += f"\n\nPLAN\n{t['plan']}"
             lines = [f"· {e['text']}" for e in (t.get("events") or [])[-14:]
                      if e.get("kind") in ("progress", "tool", "note", "state", "finding")]
             body = head + "\n\n" + "\n".join(lines)

@@ -9,6 +9,8 @@ def privacy_mode(parameters: dict, player=None) -> str:
             return "Local Only mode is already on."
         if not local_only.ollama_models():
             return "Not switched: Ollama is not running or has no local model, so nothing could answer offline."
+        if not local_only.speech_model_here():
+            return "Not switched: the offline speech model is not on this PC yet. Run Install Lukas.cmd once, online."
         local_only.set_on(True)
         return "Local Only mode is on: speech, thinking and voice now run on this PC. The session is restarting."
     if action == "cloud":

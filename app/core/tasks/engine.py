@@ -52,7 +52,6 @@ _KEEP_RECENT_TOOL_TURNS = 8
 
 _WORKER_RULES = """
 [HOW YOU WORK]
-- With your first tool call, write your plan as one short line: 1) ... 2) ... 3) ...
 - Nobody is waiting on each step. Use your tools until the task is actually done,
   then write the final result as your last message, with no tool call in it.
 - Alongside a tool call you may write ONE short progress line, twelve words at
@@ -374,6 +373,21 @@ class TaskEngine:
         if not task.get("started"):
             self._notify("started", tid, "")
         self._event(tid, "state", "running")
+        if len(turns) == 1:
+            # asked for by itself: told to write it beside a tool call, the real model skipped it
+            ask_plan = {"role": "user", "text": turns[0]["text"] + "\n\nFirst, only your plan: 2 to 5 short numbered "
+                                                                  "steps, in the language of the task. Nothing else."}
+            try:
+                # its own instructions: given the worker's, a model answered with a tool call
+                plan = (ask("You plan work that you will do afterwards with web and file tools. Write text only.",
+                            [ask_plan], None).get("text") or "").strip()[:1500]
+            except NoModel:
+                plan = ""                            # the loop below waits for a model, or fails and says why
+            if plan:
+                self.store.update(tid, plan=plan)
+                turns = [ask_plan, {"role": "model", "text": plan, "calls": []},
+                         {"role": "user", "text": "Good. Carry it out now."}]
+                self.store.save_turns(tid, turns)
 
         used_s = float(task["used"]["seconds"])
         rounds = int(task["used"]["rounds"])

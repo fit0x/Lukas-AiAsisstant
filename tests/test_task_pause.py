@@ -29,11 +29,13 @@ def test_pause_keeps_the_work_and_resume_finishes_it(tmp_path):
     calls = []
 
     def ask(system, turns, decls):
+        if "only your plan" in turns[-1]["text"]:
+            return {"text": "1. look\n2. write", "calls": []}
         calls.append(len(turns))
         if len(calls) == 1:
             inside.set()
             go.wait(5)
-            return {"text": "1) look 2) write", "calls": [{"id": "a", "name": "notes", "args": {}}]}
+            return {"text": "looking", "calls": [{"id": "a", "name": "notes", "args": {}}]}
         return {"text": "the result", "calls": []}
 
     engine = TaskEngine(tmp_path / "t", tmp_path / "r", [], ask_fn=ask, tools_factory=lambda *a: Tools(),
@@ -48,7 +50,7 @@ def test_pause_keeps_the_work_and_resume_finishes_it(tmp_path):
         assert not engine.pause(tid) and engine.resume(tid)
         assert wait_for(lambda: engine.get(tid)["status"] == "done"), engine.get(tid)
         assert engine.get(tid)["result"] == "the result"
-        assert any(e["text"].startswith("1) look") for e in engine.get(tid)["events"]), "the plan is shown"
+        assert engine.get(tid)["plan"] == "1. look\n2. write"
         assert not engine.resume(tid)
 
         queued = TaskEngine(tmp_path / "q", tmp_path / "r", [], autostart=False, context_fn=lambda: {})

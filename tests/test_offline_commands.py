@@ -76,3 +76,30 @@ def test_a_command_is_answered_without_the_model_and_injected_text_cannot_give_o
         await engine.close()
 
     asyncio.run(go())
+
+
+def test_a_slow_local_model_is_spoken_from_the_first_comma():
+    from providers.engine_pipeline import PipelineEngine
+
+    class Llm:
+        caps, effort = {}, "none"
+
+        async def chat(self, *a, **k):
+            for word in "Well, I cannot check that, because I am offline, sorry. Ask me later, please.".split(" "):
+                yield {"text": word + " "}
+
+    async def go(effort):
+        engine, said = PipelineEngine(Llm()), []
+        engine._llm.effort = effort
+
+        async def speak(text):
+            said.append(text)
+
+        engine._speak = speak
+        await engine.hear("weather?")
+        await engine._gen
+        await engine.close()
+        return said
+
+    assert asyncio.run(go("none")) == ["Well, I cannot check that,", "because I am offline, sorry.", "Ask me later, please."]
+    assert asyncio.run(go(""))[0].endswith("offline, sorry."), "other models still speak whole sentences"

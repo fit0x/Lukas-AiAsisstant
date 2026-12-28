@@ -181,6 +181,17 @@ def ollama_models() -> list[str]:
             if "embed" not in m["name"] and not m["name"].endswith(("cloud",)) and not m.get("remote_host")]
 
 
+# Measured on an i5-1035G1 over 20 questions: this one 3.0-3.4 s to its first sentence and all right. qwen3.5:0.8b
+# (2 s) and gemma3:1b (1 s) invented the weather and got sums wrong.
+BEST_MODEL = "qwen3.5:2b"
+SPEECH_MODEL = "tiny.en"
+
+
+def speech_model_here() -> bool:
+    from huggingface_hub import try_to_load_from_cache
+    return isinstance(try_to_load_from_cache(f"Systran/faster-whisper-{SPEECH_MODEL}", "model.bin"), str)
+
+
 PIPELINE = {"llm": "openai_compat@ollama", "stt": "whisper@local", "tts": "system_tts@system"}
 
 
@@ -190,10 +201,11 @@ def provider_config(provider_id: str, stored: dict) -> dict:
     if provider_id == PIPELINE["llm"]:
         models = ollama_models()
         if cfg.get("model") not in models:
-            cfg["model"] = models[0] if models else ""
+            cfg["model"] = BEST_MODEL if BEST_MODEL in models else (models or [""])[0]
         # no silent "thinking" first: measured with qwen3.5:2b on a 4-core CPU, 31 s with it and 1.3 s without
-        cfg.update(base_url=OLLAMA + "/v1", api_key="", reasoning_effort="none")
+        cfg.update(base_url=OLLAMA + "/v1", api_key="", reasoning_effort="none", temperature="0.2")
     elif provider_id == PIPELINE["stt"]:
         cfg.update(backend="local", base_url="", api_key="")
-        cfg.setdefault("model", "base")
+        cfg.setdefault("model", SPEECH_MODEL)
+        cfg["language"] = "en"              # the offline voice speaks only English; not guessing the language saves 1.5 s
     return cfg

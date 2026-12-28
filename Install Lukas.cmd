@@ -36,6 +36,7 @@ if not defined CHECK (
   goto :failed
 )
 echo [ok] Required parts
+if not defined CHECK "%PY%" -c "from faster_whisper import download_model; download_model('tiny.en')" && echo [ok] Offline speech model
 
 "%PY%" -c "import mediapipe" >nul 2>&1 && ( echo [ok] Hand gestures ) || echo [optional] Hand gestures are not installed. See the end of requirements.txt.
 

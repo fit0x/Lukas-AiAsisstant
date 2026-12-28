@@ -370,6 +370,7 @@ class OpenAICompatLLM:
             max_chars = int(_LOCAL_BUDGET["max_tool_chars"])
 
         self.effort = str(cfg.get("reasoning_effort") or "").strip()
+        self.temperature = float(cfg["temperature"]) if cfg.get("temperature") else None
         self.caps = dict(DEFAULT_CAPS)
         self.caps.update({
             "tools": bool(cfg.get("tools", True)),
@@ -408,6 +409,7 @@ class OpenAICompatLLM:
         if tools and self.caps["tools"]:
             body["tools"] = tools
             body["tool_choice"] = "auto"
+        temperature = self.temperature if temperature is None else temperature
         if temperature is not None:
             body["temperature"] = temperature
         if "minimax" in self.base:

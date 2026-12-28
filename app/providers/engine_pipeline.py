@@ -468,6 +468,9 @@ class PipelineEngine:
                     # also the unit the voice synthesises, so speech now starts
                     # at the first full stop instead of at the end of the reply.
                     ready, pending = _take_sentences(pending)
+                    opening = _OPENING.match(pending) if not (ready or said) and getattr(self._llm, "effort", "") else None
+                    if opening:                 # a model on this PC writes slowly: begin at the first comma
+                        ready, pending = [opening[1]], pending[opening.end():]
                     for sentence in ready:
                         said.append(sentence)
                         await self._emit(Msg.said(sentence))
@@ -911,6 +914,7 @@ def _first_of(text: str, tags) -> tuple:
 # The same two rules the voice uses to split — a space is required after `.!?`
 # so version numbers survive, and not after the CJK, Arabic and Devanagari
 # stops, which are not written with one.
+_OPENING = re.compile(r"\s*((?:\S+\s+){2,}\S+[,;:])\s+")       # at least three words, up to a comma
 _SENTENCE_END = re.compile(r"(?<=[.!?…])\s+|(?<=[。！？؟۔।])\s*")
 
 

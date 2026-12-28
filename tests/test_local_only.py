@@ -83,3 +83,17 @@ def test_the_real_list_of_local_models_leaves_out_cloud_ones(monkeypatch):
 
     monkeypatch.setattr(urllib.request, "build_opener", lambda *a: Opener())
     assert local_only.ollama_models() == ["qwen3.5:2b"]
+
+
+def test_switching_needs_everything_on_this_pc(monkeypatch):
+    from actions import privacy_mode as pm
+
+    switched = []
+    monkeypatch.setattr(local_only, "set_on", switched.append)
+    monkeypatch.setattr(local_only, "ollama_models", lambda: ["qwen3.5:2b"])
+    monkeypatch.setattr(local_only, "speech_model_here", lambda: False)
+    assert "speech model" in pm.privacy_mode({"action": "local"}) and not switched
+    monkeypatch.setattr(local_only, "speech_model_here", lambda: True)
+    pm.privacy_mode({"action": "local"})
+    assert switched == [True]
+    assert local_only.provider_config("whisper@local", {"backend": "api", "base_url": "https://x"})["base_url"] == ""

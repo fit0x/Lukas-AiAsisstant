@@ -736,7 +736,8 @@ class JarvisLive:
         from memory.config_manager import load_api_keys as _cfg
         # a new mode means a new session: nothing carries over from the online one, or to it
         local_only.on_change(lambda: self.request_reconnect(keep_context=False, reason="privacy mode"))
-        watcher.start(self._show_screen, lambda: bool(self.session and self._awake), _cfg().get("watch_screen", True) is not False)
+        # offline nothing looks at the pictures, so none are taken
+        watcher.start(self._show_screen, lambda: bool(self.session and self._awake and not local_only.is_on()), _cfg().get("watch_screen", True) is not False)
         companion.start(self.speak, self._companion_may_speak, self.ui.write_log)      # warnings, tips and chat
         lukas_bridge.attach(self, self.ui, self._action_registry, self._plugin_registry)
         self.ui.get_plugins = self._plugin_registry.list_for_ui
