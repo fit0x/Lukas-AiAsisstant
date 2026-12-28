@@ -1770,6 +1770,7 @@ class MainWindow(QMainWindow):
         _btn("◉  REMOTE CONTROL", self._open_remote, self._BTN_PRI)
         _btn("⊞  CREATE DESKTOP SHORTCUT", self._create_desktop_shortcut)
         self._autostart_btn = _btn("◉  AUTO-START: OFF", self._toggle_autostart)
+        _btn("⚙  PRIVACY, DEVICES && SKILLS", self._open_pages)
         _btn("⚙  CUSTOMISE ASSISTANT", self._open_customize)
         _btn("🎧  AUDIO DEVICES", self._open_audio_devices)
         _btn("🧠  MEMORY", self._open_memory_panel)
@@ -3298,6 +3299,13 @@ class MainWindow(QMainWindow):
     def _do_planet_style(self, style: str):
         self._open_planet()
         self.hud.globe.set_style(style)
+
+    def _open_pages(self):
+        from gui.settings_pages import SettingsPages
+        if getattr(self, "_pages", None) is not None:
+            self._pages.deleteLater()               # built afresh, so it shows what is true now
+        self._pages = SettingsPages(self)
+        self._pages.show()
 
     def _open_eleven(self):
         from gui.eleven_dialog import ElevenDialog

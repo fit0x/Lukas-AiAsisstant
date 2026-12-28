@@ -97,9 +97,8 @@ def _capture_screen() -> tuple[bytes, str]:
         raise RuntimeError("mss is not installed. Run: pip install mss")
 
     with mss.mss() as sct:
-        monitors = sct.monitors          # [0] = all combined, [1..n] = real screens
-        target   = monitors[1] if len(monitors) > 1 else monitors[0]
-        shot     = sct.grab(target)
+        from core.screenview import active_monitor
+        shot     = sct.grab(active_monitor(sct))
         png      = mss.tools.to_png(shot.rgb, shot.size)
 
     return _compress(png, "PNG")

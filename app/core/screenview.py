@@ -771,6 +771,25 @@ def _physical_to_logical() -> float:
     return 1.0
 
 
+def active_monitor(sct) -> dict:
+    """The screen holding the window in front; the main one if that is Lukas himself or cannot be told."""
+    screens = sct.monitors[1:] or sct.monitors
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32, box, pid = ctypes.windll.user32, wintypes.RECT(), wintypes.DWORD()
+        window = wintypes.HWND(user32.GetForegroundWindow())
+        user32.GetWindowThreadProcessId(window, ctypes.byref(pid))
+        if pid.value != os.getpid() and user32.GetWindowRect(window, ctypes.byref(box)):
+            x, y = (box.left + box.right) // 2, (box.top + box.bottom) // 2
+            for m in screens:
+                if m["left"] <= x < m["left"] + m["width"] and m["top"] <= y < m["top"] + m["height"]:
+                    return m
+    except Exception:                       # not Windows
+        pass
+    return screens[0]
+
+
 def _logical_screen() -> tuple[int, int, int, int]:
     """The desktop in the coordinate space the mouse is driven in."""
     if _HAS_PYAUTOGUI:

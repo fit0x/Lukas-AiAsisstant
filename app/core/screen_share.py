@@ -15,12 +15,14 @@ def _cursor():
 
 
 def grab(max_width: int = 1440, quality: int = 60) -> bytes:
-    """The main screen, with a ring where the mouse is."""
+    """The screen in use, with a ring where the mouse is."""
     import mss
     from PIL import Image, ImageDraw
 
+    from core.screenview import active_monitor
+
     with mss.mss() as sct:
-        screen = sct.monitors[1]
+        screen = active_monitor(sct)
         shot = sct.grab(screen)
     image = Image.frombytes("RGB", shot.size, shot.bgra, "raw", "BGRX")
     at = _cursor()

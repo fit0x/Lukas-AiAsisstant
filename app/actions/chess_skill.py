@@ -76,12 +76,14 @@ def page_kind() -> str:
 
 
 def grab():
-    """(picture as an array, left, top) of the main screen at full size."""
+    """(picture as an array, left, top) of the screen in use, at full size."""
     import mss
     import numpy as np
 
+    from core.screenview import active_monitor
+
     with mss.mss() as sct:
-        screen = sct.monitors[1]
+        screen = active_monitor(sct)
         shot = sct.grab(screen)
     image = np.frombuffer(shot.bgra, np.uint8).reshape(shot.size[1], shot.size[0], 4)[:, :, 2::-1]
     return image.copy(), screen["left"], screen["top"]

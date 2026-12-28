@@ -174,6 +174,7 @@ class JarvisUI:
             watcher.enabled = bool(on)
             update_config(watch_screen=bool(on))
         eyes.toggled.connect(see)
+        menu.aboutToShow.connect(lambda: eyes.setChecked(watcher.enabled))      # it is on the Privacy page too
         menu.addSeparator()
         menu.addAction("Quit Lukas", app.quit)
         icon.setContextMenu(menu)

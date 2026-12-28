@@ -41,12 +41,14 @@ _job: dict = {}                  # {"stop": Event, "task": str, "step": int, "la
 
 
 def _picture():
-    """(jpeg bytes, area of the main screen)."""
+    """(jpeg bytes, area of the screen in use)."""
     import mss
     from PIL import Image
 
+    from core.screenview import active_monitor
+
     with mss.mss() as sct:
-        area = sct.monitors[1]
+        area = active_monitor(sct)
         shot = sct.grab(area)
     image = Image.frombytes("RGB", shot.size, shot.bgra, "raw", "BGRX")
     if image.width > 1400:
