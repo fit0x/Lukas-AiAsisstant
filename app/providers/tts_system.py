@@ -223,6 +223,28 @@ class SystemTTS:
         self.caps["audio_out"] = True
         self._engine = engine_name()
 
+    def _sapi(self, text: str) -> bytes:
+        """Windows' voice inside this process: starting PowerShell for each sentence took 4 to 7 seconds."""
+        import pythoncom
+        from win32com.client import Dispatch
+
+        pythoncom.CoInitialize()                    # worker threads come and go
+        try:
+            voice, stream = Dispatch("SAPI.SpVoice"), Dispatch("SAPI.SpMemoryStream")
+            if self.voice:                          # "Microsoft David Desktop" is described with its language after it
+                match = [t for t in voice.GetVoices() if t.GetDescription().startswith(self.voice)]
+                if not match:
+                    raise RuntimeError(f"voice {self.voice!r} not found")
+                voice.Voice = match[0]
+            stream.Format.Type = 26                 # 24 kHz, 16 bit, mono
+            voice.AudioOutputStream = stream
+            voice.Rate = max(-10, min(10, self.rate))
+            voice.Speak(text, 16)                   # 16: plain text, so a "<" is read and never parsed as XML
+            return audio.to_wav(bytes(stream.GetData()), rate=24_000)
+        finally:
+            voice = stream = match = None           # released before the thread leaves COM
+            pythoncom.CoUninitialize()
+
     # -- per platform, all returning a WAV file's bytes ----------------------
     def _windows(self, text_file: str, wav_file: str) -> None:
         ps = _powershell()
@@ -285,6 +307,11 @@ class SystemTTS:
             "(apt install espeak-ng, dnf install espeak-ng, pacman -S espeak-ng)")
 
     def _synth_blocking(self, text: str) -> bytes:
+        if _SYS == "Windows":
+            try:
+                return self._sapi(text)
+            except Exception as e:                  # PowerShell below is slower, but needs no pywin32
+                print(f"[Voice] in-process voice failed, using PowerShell: {type(e).__name__}: {e}")
         # Both files are created and closed before the engine is pointed at
         # them: on Windows a file still open in this process cannot be written
         # by another one, which is the standard way this fails there and not

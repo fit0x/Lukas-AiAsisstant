@@ -112,6 +112,7 @@ class PipelineEngine:
         self._stt = stt
         self._tts = tts
         self._log = log or (lambda m: None)
+        self.command = None         # text -> what to answer, for a sentence that needs no model (Local Only)
         self._history_chars = history_chars
 
         self.caps = dict(DEFAULT_CAPS)
@@ -785,9 +786,29 @@ class PipelineEngine:
             # It also clears main.py's stall watchdog immediately, so a local
             # model taking its time never looks like a dead connection.
             await self._emit(Msg.heard(text))
-            await self.send_client_content(
-                turns={"role": "user", "parts": [{"text": text}]})
+            await self.hear(text)
         return text
+
+    async def hear(self, text: str) -> None:
+        """Something the user said or typed themselves. Injected text never comes this way, so it cannot give a command."""
+        reply = None
+        if self.command is not None:
+            try:
+                reply = await asyncio.to_thread(self.command, text)
+            except Exception as e:
+                print(f"[Pipeline] command failed: {type(e).__name__}: {e}")
+                reply = "Sorry, that didn't work."
+        if not reply:
+            await self.send_client_content(turns={"role": "user", "parts": [{"text": text}]})
+            return
+        self.interrupt()
+        self._history += [{"role": "user", "content": text}, {"role": "assistant", "content": reply}]
+        self._gen = asyncio.create_task(self._recite(reply))
+
+    async def _recite(self, reply: str) -> None:
+        await self._emit(Msg.said(reply))
+        await self._speak(reply)
+        await self._emit(Msg.turn_end())
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -91,7 +91,7 @@ from core.action_loader        import discover_actions
 from core.echo                 import EchoGuard
 from core.viseme               import VisemeStream
 from core                      import lukas_bridge
-from core                      import keystore, local_only
+from core                      import keystore, local_only, offline_commands
 from core                      import companion, eleven_voice, installed_apps, phone_link, voicefx, wakeword
 from core.barge                import BargeIn
 from core                      import mic
@@ -1177,7 +1177,7 @@ class JarvisLive:
         self.ui.expect_answer(15)
         self._asked = text
         asyncio.run_coroutine_threadsafe(
-            self.session.send_client_content(
+            self._engine.hear(text) if self._engine is not None else self.session.send_client_content(
                 turns={"role": "user", "parts": [{"text": text}]},
                 turn_complete=True
             ),
@@ -1361,8 +1361,8 @@ class JarvisLive:
         No tools and no memory notes: qwen3.5:2b was measured opening apps when asked the capital of France, and
         bringing the notes up in unrelated answers."""
         text = (f"You are {self._asst_name}, {user_name or 'the user'}'s friendly assistant. Answer directly, in one "
-                "short sentence, in the language they used. You are offline and can only talk: if asked to do "
-                "something on the computer or to look something up, say you cannot in this mode. "
+                "short sentence, in the language they used. You are offline: you cannot look things up. To "
+                "open or close an app they say 'open' or 'close' and its name; you cannot do it yourself. "
                 f"It is {now.strftime('%A %d %B %Y, %H:%M')}.")
         return types.LiveConnectConfig(response_modalities=["AUDIO"], system_instruction=text)
 
@@ -2847,6 +2847,7 @@ class JarvisLive:
         # signal and the detector stays out of the way.
         engine.auto_turn = not self._ptt_enabled
         if local_only.is_on():
+            engine.command = lambda text: offline_commands.run(text, self.ui)
             engine._history_chars = 3000        # the last few exchanges: more would overflow the local model
         self._engine = engine
         try:
