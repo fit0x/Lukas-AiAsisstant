@@ -35,6 +35,7 @@ public final class MainActivity extends Activity {
 
     private SetupView setup;
     private PcView pcView;
+    private TasksView tasksView;
     private LinearLayout home, hero, messages;
     private CoreView core;
     private TextView state, pc;
@@ -87,6 +88,9 @@ public final class MainActivity extends Activity {
         pcView = new PcView(this, this::closePcScreen);
         pcView.setVisibility(View.GONE);
         root.addView(pcView, new FrameLayout.LayoutParams(-1, -1));
+        tasksView = new TasksView(this, this::closeTasks);
+        tasksView.setVisibility(View.GONE);
+        root.addView(tasksView, new FrameLayout.LayoutParams(-1, -1));
 
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
@@ -134,6 +138,9 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams first = Ui.lp(-2, -2, 0);
         first.rightMargin = dp(8);
         r.addView(Ui.button(this, "See my PC", Ui.CYAN, Ui.CARD, Ui.LINE, v -> openPcScreen()), 0, first);
+        LinearLayout.LayoutParams second = Ui.lp(-2, -2, 0);
+        second.rightMargin = dp(8);
+        r.addView(Ui.button(this, "PC tasks", Ui.CYAN, Ui.CARD, Ui.LINE, v -> openTasks()), 1, second);
         chips.addView(r);
         return chips;
     }
@@ -241,6 +248,7 @@ public final class MainActivity extends Activity {
         refresh();
         if (setup.getVisibility() == View.VISIBLE) setup.refresh();     // back from a settings page
         if (pcView.getVisibility() == View.VISIBLE) pcView.start();
+        if (tasksView.getVisibility() == View.VISIBLE) tasksView.start();
     }
 
     @Override
@@ -248,6 +256,7 @@ public final class MainActivity extends Activity {
         visible = null;
         main.removeCallbacks(tick);
         pcView.stop();
+        tasksView.stop();
         super.onPause();
     }
 
@@ -311,8 +320,19 @@ public final class MainActivity extends Activity {
         pcView.start();
     }
 
+    private void openTasks() {
+        tasksView.setVisibility(View.VISIBLE);
+        tasksView.start();
+    }
+
+    private void closeTasks() {
+        tasksView.stop();
+        tasksView.setVisibility(View.GONE);
+    }
+
     private void closePcScreen() {
         pcView.stop();
+        tasksView.stop();
         pcView.setVisibility(View.GONE);
         home.setVisibility(View.VISIBLE);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
@@ -327,6 +347,7 @@ public final class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (pcView.getVisibility() == View.VISIBLE) closePcScreen();
+        else if (tasksView.getVisibility() == View.VISIBLE) closeTasks();
         else if (setup.getVisibility() == View.VISIBLE) closeSetup();
         else super.onBackPressed();
     }

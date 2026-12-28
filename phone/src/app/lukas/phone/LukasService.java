@@ -521,6 +521,10 @@ public final class LukasService extends Service implements Gemini.Listener, PcLi
         }, 2000);
     }
 
+    String pcTasks(String action, String id) throws java.io.IOException {
+        return link.request("pc_tasks", Json.obj("action", action, "id", id), 12);
+    }
+
     String pcFrame(int maxWidth, int quality) throws java.io.IOException {
         return link.request("pc_frame", Json.obj("max", maxWidth, "q", quality), 12);
     }

@@ -372,7 +372,9 @@ class PhoneLink:
         if msg.get("tool") == "pc_frame":
             return self._send_screen(ch, msg)
         try:
-            if msg.get("tool") != "ask_pc" or not self.ask_pc:
+            if msg.get("tool") == "pc_tasks":
+                ok, out = True, _tasks(msg.get("args") or {})
+            elif msg.get("tool") != "ask_pc" or not self.ask_pc:
                 ok, out = False, "The PC cannot do that."
             else:
                 text = str((msg.get("args") or {}).get("text", ""))[:4000]
@@ -459,6 +461,21 @@ def _hello() -> dict:
     return {"gemini_key": keys.get("gemini_api_key", ""), "voice": cm.get_voice(),
             "assistant": keys.get("assistant_name") or "Lukas", "user": keys.get("user_name", ""),
             "model": "models/gemini-3.1-flash-live-preview"}
+
+
+def _tasks(args: dict) -> str:
+    """This PC's background tasks for the paired phone, after pausing, resuming or stopping one if asked."""
+    from core.tasks import ACTIVE, desktop
+    engine = desktop.engine()
+    if engine is None:
+        return "[]"
+    if args.get("action") in ("pause", "resume", "cancel"):
+        getattr(engine, args["action"])(str(args.get("id", "")))
+    return json.dumps([{
+        "id": t["id"], "title": t["title"], "status": t["status"], "active": t["status"] in ACTIVE,
+        "used": f"{t['used']['seconds'] / 60:.0f} of {t['budget']['minutes']} min",
+        "last": next((e["text"][:200] for e in reversed(t.get("events") or []) if e["kind"] != "state"), "")}
+        for t in engine.list(12)], ensure_ascii=False)
 
 
 def _ask_pc(text: str, confirm) -> str:
