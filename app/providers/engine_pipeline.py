@@ -81,7 +81,7 @@ _VAD_SILENCE_MS = 700      # quiet for this long after speech = the turn ended
 _VAD_MIN_SPEECH_MS = 250   # shorter than this is a cough, a click, a door
 _VAD_MAX_TURN_S = 30.0     # a runaway stream is flushed rather than kept for ever
 _VAD_FLOOR_MARGIN = 3.5    # speech is this many times the measured noise floor
-_VAD_ABSOLUTE_MIN = 0.006  # ...and never below this, so a silent room's own
+_VAD_ABSOLUTE_MIN = 0.0015 # ...and never below this, so a silent room's own
                            # floor of near-zero cannot make hiss into speech
 
 # ── Stopping a model that will not stop ──────────────────────────────────────
@@ -293,7 +293,7 @@ class PipelineEngine:
             # Nothing said yet. Do not let a long quiet stretch accumulate into
             # a buffer that will be transcribed as silence — keep only enough to
             # carry the leading consonant of whatever comes next.
-            keep = int(_a.MIC_RATE * 0.3) * _a.SAMPLE_WIDTH
+            keep = int(_a.MIC_RATE * 1.0) * _a.SAMPLE_WIDTH     # with 0.3 s a softly spoken first word was lost
             while self._mic_bytes > keep and len(self._mic) > 1:
                 self._mic_bytes -= len(self._mic.pop(0))
             self._vad_speech_ms = 0.0

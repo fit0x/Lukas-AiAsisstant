@@ -135,6 +135,10 @@ class WhisperSTT:
             return self._model
 
     def _transcribe_blocking(self, samples) -> str:
+        # A laptop microphone was measured peaking at 0.01 of full scale, where the silence filter below drops speech.
+        peak = float(abs(samples).max()) if len(samples) else 0.0
+        if 0 < peak < 0.3:
+            samples = samples * min(40.0, 0.3 / peak)
         segments, info = self._model.transcribe(
             samples,
             language=self.language or None,     # None = detect it

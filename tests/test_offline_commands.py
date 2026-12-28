@@ -103,3 +103,33 @@ def test_a_slow_local_model_is_spoken_from_the_first_comma():
 
     assert asyncio.run(go("none")) == ["Well, I cannot check that,", "because I am offline, sorry.", "Ask me later, please."]
     assert asyncio.run(go(""))[0].endswith("offline, sorry."), "other models still speak whole sentences"
+
+
+def test_a_very_quiet_microphone_is_heard_and_an_empty_room_is_not():
+    """Measured on the user's laptop: speech at 0.004 of full scale, the room at 0.0007."""
+    import numpy as np
+
+    from providers.engine_pipeline import PipelineEngine
+
+    class Stt:
+        async def transcribe(self, pcm, rate):
+            return "something"
+
+    async def turns(speech):
+        engine, heard = PipelineEngine(SimpleNamespace(caps={}), Stt()), []
+        engine.auto_turn = True
+
+        async def hear(text):
+            heard.append(text)
+
+        engine.hear = hear
+        rng = np.random.default_rng(0)
+        x = rng.normal(0, 0.0007, 5 * 16000)
+        x[32000:48000] += rng.normal(0, speech, 16000)
+        pcm = (x * 32768).astype("<i2").tobytes()
+        for i in range(0, len(pcm), 2048):
+            await engine.send_realtime_input(audio={"data": pcm[i:i + 2048], "mime_type": "audio/pcm"})
+        await engine.close()
+        return len(heard)
+
+    assert asyncio.run(turns(0.004)) == 1 and asyncio.run(turns(0.0)) == 0
