@@ -13,7 +13,7 @@ cffi==2.1.1
 charset-normalizer==3.5.3
 click==8.5.1
 colorama==0.4.6
-comtypes==1.5.0
+comtypes==1.5.0 ; sys_platform == "win32"
 cryptography==51.0.1
 ctranslate2==4.9.4
 ddgs==9.16.1
@@ -78,7 +78,7 @@ psutil==7.2.2
 pyasn1==0.6.5
 pyasn1_modules==0.4.2
 PyAutoGUI==0.9.54
-pycaw==20260927
+pycaw==20260927 ; sys_platform == "win32"
 pycparser==3.12
 pydantic==2.14.4
 pydantic_core==2.50.5
@@ -102,9 +102,9 @@ python-docx==1.2.0
 python-multipart==0.0.37
 python-pptx==1.0.2
 pytweening==1.2.0
-pywin32==312
-pywin32-ctypes==0.2.3
-pywinauto==0.6.9
+pywin32==312 ; sys_platform == "win32"
+pywin32-ctypes==0.2.3 ; sys_platform == "win32"
+pywinauto==0.6.9 ; sys_platform == "win32"
 PyYAML==6.0.5
 qrcode==8.3.1
 requests==2.34.2

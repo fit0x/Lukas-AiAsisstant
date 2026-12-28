@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import json
-import os
 
+from PyQt6.QtCore import QUrl
+from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QListWidget, QMessageBox, QPlainTextEdit,
                              QPushButton, QTabWidget, QVBoxLayout, QWidget)
 
@@ -127,6 +128,6 @@ class SettingsPages(QDialog):
                 from actions.mcp_tools import EXAMPLE
                 mcp.CONFIG.parent.mkdir(parents=True, exist_ok=True)
                 mcp.CONFIG.write_text(json.dumps(EXAMPLE, indent=2), encoding="utf-8")
-            os.startfile(mcp.CONFIG)
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(mcp.CONFIG)))
 
         self._button(v, "Open the server list to edit", edit)
